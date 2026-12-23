@@ -167,6 +167,15 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(html.includes('id="g-port"') && html.includes('id="g-dest"') && html.includes('id="g-dis"'), 'sunucu formu alanları var');
   ok(html.includes('id="guncelleme-katman"') && html.includes('id="kilavuz"'), 'güncelleme + kılavuz katmanı var');
   ok(html.includes('qr.js') && html.includes('qr-tablo.js'), 'QR betikleri sayfaya bağlı');
+  // YerelSunucu yalnız "<jeton>/ui/..." yollarını sunar: göreli yollar "ui/" ile başlamalı
+  const varliklar = [];
+  const vRe = /(?:href|src)="([^"]+)"/g;
+  let vm2;
+  while ((vm2 = vRe.exec(html))) varliklar.push(vm2[1]);
+  ok(varliklar.length >= 4 && varliklar.every((u) => u.startsWith('ui/')),
+    'tüm yerel varlık yolları "ui/" ile başlıyor (' + varliklar.join(', ') + ')');
+  ok(varliklar.every((u) => fs.existsSync(path.join(kok, 'app', 'assets', u))),
+    'tüm yerel varlıklar assets/ içinde var');
 
   console.log('— QR');
   const q = pencere.QR.uret(durumYaniti().link, 'M');
