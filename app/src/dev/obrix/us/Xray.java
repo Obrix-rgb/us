@@ -172,9 +172,11 @@ public final class Xray {
                 : "{\"loglevel\": \"warning\", \"access\": \"" + erisimYolu + "\"}";
         return "{\n"
                 + "  \"log\": " + log + ",\n"
-                // DNS: istemciden gelen 53/udp sorguları sunucunun kendi çözümleyicisi (sistem DNS)
-                // ile yanıtlanır. Doğrudan 1.1.1.1'e yollamak çoğu ISS'te engelli (cevap gelmiyor).
-                + "  \"dns\": {\"servers\": [\"localhost\"]},\n"
+                // DNS: istemciden gelen 53/udp sorguları sunucu yanıtlar. Önce DoH (443/TCP)
+                // denenir: ISS'lerin 53/udp dış DNS engelini aşar. "localhost" (sistem çözümleyici)
+                // Android'de çalışmaz — Go, /etc/resolv.conf olmayınca 127.0.0.1:53'e düşer.
+                + "  \"dns\": {\"servers\": [\"https://8.8.8.8/dns-query\","
+                + " \"https://1.1.1.1/dns-query\", \"9.9.9.9\", \"208.67.222.222\"]},\n"
                 + "  \"inbounds\": [{\n"
                 + "    \"tag\": \"giris\",\n"
                 + "    \"listen\": \"0.0.0.0\",\n"
@@ -347,7 +349,7 @@ public final class Xray {
                 aktifPort = port;
                 calisiyor = true;
                 sonCikisKodu = 0;
-                ekle("— başlatıldı · " + baslik + " —");
+                ekle("— başlatıldı · " + baslik + " · Üs " + surumAd(c) + " —");
                 okuyucu = new Thread(new Runnable() {
                     @Override
                     public void run() {
@@ -446,6 +448,15 @@ public final class Xray {
             return true;
         } catch (Throwable e) {
             return false;
+        }
+    }
+
+    /** Paket sürüm adı (günlük satırında görünür). */
+    public static String surumAd(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Throwable e) {
+            return "?";
         }
     }
 

@@ -43,7 +43,9 @@ public final class TestUs {
         ok(cfg.contains("\"xtls-rprx-vision\""), "flow vision");
         ok(cfg.contains("\"decryption\": \"none\""), "decryption none");
         ok(!cfg.contains("geoip:") && !cfg.contains("geosite:"), "geo veri dosyası gerekmiyor");
-        ok(cfg.contains("\"dns\": {\"servers\": [\"localhost\"]}"), "dns bölümü: sistem çözümleyici");
+        ok(cfg.contains("\"dns\": {\"servers\": [\"https://8.8.8.8/dns-query\""),
+                "dns bölümü: DoH (443/TCP) — 53/udp engelini aşar");
+        ok(!cfg.contains("\"localhost\""), "Android'de çalışmayan localhost çözümleyici kullanılmıyor");
         ok(cfg.contains("\"tag\": \"dns\", \"protocol\": \"dns\""), "dns outbound var");
         int k53 = cfg.indexOf("\"port\": \"53\"");
         int kEngelKurali = cfg.indexOf("\"outboundTag\": \"engel\", \"ip\"");

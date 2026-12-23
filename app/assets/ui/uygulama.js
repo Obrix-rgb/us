@@ -507,6 +507,15 @@
       cagir('ayarYaz', { a: 'otoBasla', b: this.checked }).then(function () { yukle(true); });
     });
 
+    $('#btn-gunluk-kopya').addEventListener('click', function () {
+      var satirlar = S.gunluk || [];
+      if (!satirlar.length) { toast('Günlük boş'); return; }
+      var metin = 'Üs ' + (S.surum || '?') + ' günlük (' + satirlar.length + ' satır)\n' + satirlar.join('\n');
+      cagir('pano', { a: metin, b: 120 }).then(function (r) {
+        toast(r && r.ok ? 'Günlük kopyalandı' : 'Kopyalanamadı');
+      });
+    });
+
     $('#btn-gunluk-temizle').addEventListener('click', function () {
       cagir('gunlukTemizle').then(function () { yukle(true); });
     });

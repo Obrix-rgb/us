@@ -259,6 +259,7 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(html.includes('id="istemci-trafik"'), 'istemci trafik listesi var');
   ok(html.includes('id="btn-dis-ip-yaz"'), 'Dış IP\'yi adres yaz düğmesi var');
   ok(html.includes('id="btn-upnp"'), 'UPnP otomatik port yönlendirme düğmesi var');
+  ok(html.includes('id="btn-gunluk-kopya"'), 'günlük kopyalama düğmesi var');
   ok(html.includes('id="qr-kod"') && html.includes('id="qr-kod-kutu"'), 'USN1 kodu için ikinci QR tuvali var');
   ok(html.includes('android') === false, 'html android referansı yok');
 
@@ -311,6 +312,12 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(cagrilar.some((c) => c.metot === 'portYonlendir'), 'UPnP düğmesi portYonlendir çağırır');
   ok(getir('#upnp-bilgi').textContent.indexOf('85.104.22.7') >= 0, 'UPnP sonucu bilgi satırına yazıldı');
   delete cevaplar.portYonlendir;
+
+  cagrilar.length = 0;
+  getir('#btn-gunluk-kopya').click();
+  await bekle(20);
+  const gk = cagrilar.find((c) => c.metot === 'pano');
+  ok(gk && gk.args.a.indexOf('günlük') >= 0, 'günlük kopyalama panoya metin verdi');
 
   cagrilar.length = 0;
   getir('#btn-baglanan-yenile').click();
