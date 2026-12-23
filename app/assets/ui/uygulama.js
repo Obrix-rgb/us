@@ -346,6 +346,21 @@
       });
     });
 
+    $('#btn-upnp').addEventListener('click', function () {
+      $('#upnp-bilgi').textContent = 'Modemle konuşuluyor…';
+      cagir('portYonlendir').then(function (r) {
+        if (r && r.ok) {
+          $('#upnp-bilgi').textContent = (r.mesaj || 'Eklendi') +
+            (r.disIp ? ' · dış IP: ' + r.disIp : '');
+          toast('Port yönlendirme eklendi');
+          yukle(true);
+        } else {
+          $('#upnp-bilgi').textContent = (r && r.hata) || 'UPnP başarısız';
+          toast((r && r.hata) || 'UPnP başarısız');
+        }
+      });
+    });
+
     $('#btn-dis-ip-yaz').addEventListener('click', function () {
       cagir('internetAdres').then(function (r) {
         if (!r || !r.ok || !r.ip) { toast('Dış adres bulunamadı (internet yok?)'); return; }

@@ -130,6 +130,22 @@ public final class Kopru {
                 return mm;
             case "kodCoz":
                 return Depo.koduCoz(s1);
+            case "portYonlendir": {
+                Depo.Profil pp = Depo.aktif(ctx);
+                String yerel = Ag.yerelIp();
+                Map<String, Object> m = Upnp.esle(pp.port, pp.port, yerel);
+                if (Json.alBool(m, "ok", false)) {
+                    String dip = Json.al(m, "disIp", "");
+                    if (!dip.isEmpty()) {
+                        pp.disAdres = dip;
+                        Depo.kaydet(ctx, pp);
+                        if (Xray.calisiyor()) Xray.durdur();
+                        m.put("disIp", dip);
+                    }
+                    m.put("yerelIp", yerel);
+                }
+                return m;
+            }
             case "internetAdres": {
                 String ip = Ag.disIp();
                 Map<String, Object> m = Sonuc.basarili(ip.isEmpty() ? "Dış adres bulunamadı" : ip);

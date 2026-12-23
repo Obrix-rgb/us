@@ -234,9 +234,9 @@ public final class Xray {
                 + "  \"outbounds\": [{\n"
                 + "    \"tag\": \"vless\",\n"
                 + "    \"protocol\": \"vless\",\n"
-                + "    \"settings\": {\"vnext\": [{\"address\": \"" + h + "\", \"port\": " + i.port
-                + ", \"users\": [{\"id\": \"" + i.uuid + "\", \"encryption\": \"none\", \"flow\": \""
-                + akis + "\"}]}]},\n"
+                + "    \"settings\": {\"address\": \"" + h + "\", \"port\": " + i.port
+                + ", \"id\": \"" + i.uuid + "\", \"encryption\": \"none\", \"flow\": \""
+                + akis + "\"},\n"
                 + "    \"streamSettings\": {\n"
                 + "      \"network\": \"raw\",\n"
                 + "      \"security\": \"reality\",\n"

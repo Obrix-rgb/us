@@ -253,6 +253,7 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(html.includes('id="btn-qr-tara"') && html.includes('id="g-istemci-kod"'), 'QR tara + kod ekle alanları var');
   ok(html.includes('id="baglananlar-liste"'), 'bağlananlar listesi var');
   ok(html.includes('id="btn-dis-ip-yaz"'), 'Dış IP\'yi adres yaz düğmesi var');
+  ok(html.includes('id="btn-upnp"'), 'UPnP otomatik port yönlendirme düğmesi var');
   ok(html.includes('android') === false, 'html android referansı yok');
 
   ok(getir('#istemci-liste').innerHTML.indexOf('ev.duckdns.org') >= 0, 'istemci listesi çizildi');
@@ -295,6 +296,14 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   const yaz = cagrilar.find((c) => c.metot === 'profilKaydet');
   ok(yaz && yaz.args.disAdres === '85.104.22.7', 'Dış IP adres alanına yazıldı (profilKaydet disAdres)');
   delete cevaplar.internetAdres;
+
+  cagrilar.length = 0;
+  cevaplar.portYonlendir = () => ({ ok: true, mesaj: 'Port yönlendirme eklendi', disIp: '85.104.22.7' });
+  getir('#btn-upnp').click();
+  await bekle(20);
+  ok(cagrilar.some((c) => c.metot === 'portYonlendir'), 'UPnP düğmesi portYonlendir çağırır');
+  ok(getir('#upnp-bilgi').textContent.indexOf('85.104.22.7') >= 0, 'UPnP sonucu bilgi satırına yazıldı');
+  delete cevaplar.portYonlendir;
 
   cagrilar.length = 0;
   getir('#btn-baglanan-yenile').click();
