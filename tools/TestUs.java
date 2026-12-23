@@ -43,6 +43,11 @@ public final class TestUs {
         ok(cfg.contains("\"xtls-rprx-vision\""), "flow vision");
         ok(cfg.contains("\"decryption\": \"none\""), "decryption none");
         ok(!cfg.contains("geoip:") && !cfg.contains("geosite:"), "geo veri dosyası gerekmiyor");
+        ok(cfg.contains("\"dns\": {\"servers\": [\"localhost\"]}"), "dns bölümü: sistem çözümleyici");
+        ok(cfg.contains("\"tag\": \"dns\", \"protocol\": \"dns\""), "dns outbound var");
+        int k53 = cfg.indexOf("\"port\": \"53\"");
+        int kEngelKurali = cfg.indexOf("\"outboundTag\": \"engel\", \"ip\"");
+        ok(k53 > 0 && kEngelKurali > 0 && k53 < kEngelKurali, "port 53 kuralı ilk sırada");
         Map<String, Object> j = Json.nesneOku(cfg);
         ok(j != null && Json.alDizi(j, "inbounds").size() == 1, "yapılandırma geçerli JSON");
         String destli = Xray.yapilandirma(yardimci("www.microsoft.com:443"));

@@ -9,6 +9,8 @@ dışarı çıkar.
   başka bir Üs sunucusuna gönderir; cihaz içi VpnService + gömülü Xray tun inbound).
 - **QR okuma**: istemci telefonda QR taranır (Camera2 + ZXing) ya da `USN1|...` kodu yapıştırılır.
 - **Bağlananlar**: sunucu tarafında Xray erişim kaydından okunan kaynak IP / saat / hedef listesi.
+- **Sunucu tarafı DNS**: gelen 53/udp sorguları `dns` outbound ile sunucunun kendi sistem
+  çözümleyicisinde yanıtlanır (ISS'ler 1.1.1.1/8.8.8.8 gibi dış DNS'leri çoğu zaman engelliyor).
 - **İstemci teşhisi**: "Tünelden geçen trafik" listesi (istemcinin kendi erişim kaydı) + sunucuya
   erişilemezse bağlanmadan önce anlaşılır hata (erik IP/dış adres/port yönlendirme ipucu).
 - **UPnP ile otomatik port yönlendirme**: modem arayüzüne girmeden 8443/TCP kuralı ekler (modemde UPnP açıksa).

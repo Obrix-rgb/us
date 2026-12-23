@@ -172,6 +172,9 @@ public final class Xray {
                 : "{\"loglevel\": \"warning\", \"access\": \"" + erisimYolu + "\"}";
         return "{\n"
                 + "  \"log\": " + log + ",\n"
+                // DNS: istemciden gelen 53/udp sorguları sunucunun kendi çözümleyicisi (sistem DNS)
+                // ile yanıtlanır. Doğrudan 1.1.1.1'e yollamak çoğu ISS'te engelli (cevap gelmiyor).
+                + "  \"dns\": {\"servers\": [\"localhost\"]},\n"
                 + "  \"inbounds\": [{\n"
                 + "    \"tag\": \"giris\",\n"
                 + "    \"listen\": \"0.0.0.0\",\n"
@@ -200,11 +203,14 @@ public final class Xray {
                 + "  \"outbounds\": [\n"
                 + "    {\"tag\": \"dogrudan\", \"protocol\": \"freedom\","
                 + " \"settings\": {\"domainStrategy\": \"UseIP\"}},\n"
-                + "    {\"tag\": \"engel\", \"protocol\": \"blackhole\"}\n"
+                + "    {\"tag\": \"engel\", \"protocol\": \"blackhole\"},\n"
+                + "    {\"tag\": \"dns\", \"protocol\": \"dns\", \"settings\": {}}\n"
                 + "  ],\n"
                 + "  \"routing\": {\n"
                 + "    \"domainStrategy\": \"AsIs\",\n"
                 + "    \"rules\": [\n"
+                + "      {\"type\": \"field\", \"inboundTag\": [\"giris\"], \"port\": \"53\","
+                + " \"outboundTag\": \"dns\"},\n"
                 + "      {\"type\": \"field\", \"outboundTag\": \"engel\", \"ip\": [\n"
                 + "        \"0.0.0.0/8\", \"10.0.0.0/8\", \"100.64.0.0/10\", \"127.0.0.0/8\",\n"
                 + "        \"169.254.0.0/16\", \"172.16.0.0/12\", \"192.168.0.0/16\",\n"
