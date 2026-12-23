@@ -150,11 +150,23 @@ public final class Xray {
 
     // ------------------------------------------------------------ yapılandırma
 
+    /** Sunucu modunda erişim kaydı: "from 1.2.3.4 accepted tcp:x.com:443 [giris >> dogrudan]". */
+    public static File erisimDosyasi(Context c) {
+        return new File(yapDir(c), "access.log");
+    }
+
     public static String yapilandirma(Depo.Profil p) {
+        return yapilandirma(p, "");
+    }
+
+    public static String yapilandirma(Depo.Profil p, String erisimYolu) {
         String dest = p.dest == null ? "" : p.dest.trim();
         if (dest.endsWith(":443")) dest = dest.substring(0, dest.length() - 4);
+        String log = erisimYolu == null || erisimYolu.isEmpty()
+                ? "{\"loglevel\": \"warning\"}"
+                : "{\"loglevel\": \"warning\", \"access\": \"" + erisimYolu + "\"}";
         return "{\n"
-                + "  \"log\": {\"loglevel\": \"warning\"},\n"
+                + "  \"log\": " + log + ",\n"
                 + "  \"inbounds\": [{\n"
                 + "    \"tag\": \"giris\",\n"
                 + "    \"listen\": \"0.0.0.0\",\n"
@@ -197,9 +209,88 @@ public final class Xray {
                 + "}\n";
     }
 
+    // ------------------------------------------------------------ istemci yapılandırması
+
+    /**
+     * İstemci (VPN) modu: tun inbound (fd Android VpnService'ten gelir) → VLESS-REALITY outbound.
+     * Bu yapılandırmada "inbounds[0].settings.name" Android'de önemsizdir (fd kullanılır).
+     */
+    public static String istemciYapilandirma(Istemciler.Istemci i, String host) {
+        String h = host == null ? "" : host.trim();
+        String dest = i.dest == null ? "" : i.dest.trim();
+        if (dest.endsWith(":443")) dest = dest.substring(0, dest.length() - 4);
+        String fp = (i.fp == null || i.fp.isEmpty()) ? "chrome" : i.fp;
+        String akis = (i.akis == null || i.akis.isEmpty()) ? "xtls-rprx-vision" : i.akis;
+        return "{\n"
+                + "  \"log\": {\"loglevel\": \"warning\"},\n"
+                + "  \"inbounds\": [{\n"
+                + "    \"tag\": \"tun\",\n"
+                + "    \"port\": 0,\n"
+                + "    \"protocol\": \"tun\",\n"
+                + "    \"settings\": {\"name\": \"tun0\", \"mtu\": 1500},\n"
+                + "    \"sniffing\": {\"enabled\": true, \"destOverride\": [\"http\", \"tls\", \"quic\"],"
+                + " \"routeOnly\": true}\n"
+                + "  }],\n"
+                + "  \"outbounds\": [{\n"
+                + "    \"tag\": \"vless\",\n"
+                + "    \"protocol\": \"vless\",\n"
+                + "    \"settings\": {\"vnext\": [{\"address\": \"" + h + "\", \"port\": " + i.port
+                + ", \"users\": [{\"id\": \"" + i.uuid + "\", \"encryption\": \"none\", \"flow\": \""
+                + akis + "\"}]}]},\n"
+                + "    \"streamSettings\": {\n"
+                + "      \"network\": \"raw\",\n"
+                + "      \"security\": \"reality\",\n"
+                + "      \"realitySettings\": {\n"
+                + "        \"serverName\": \"" + dest + "\",\n"
+                + "        \"fingerprint\": \"" + fp + "\",\n"
+                + "        \"publicKey\": \"" + i.acik + "\",\n"
+                + "        \"shortId\": \"" + i.sid + "\",\n"
+                + "        \"spiderX\": \"/\"\n"
+                + "      }\n"
+                + "    }\n"
+                + "  }],\n"
+                + "  \"routing\": {\n"
+                + "    \"domainStrategy\": \"AsIs\",\n"
+                + "    \"rules\": [\n"
+                + "      {\"type\": \"field\", \"outboundTag\": \"vless\", \"network\": \"tcp,udp\"}\n"
+                + "    ]\n"
+                + "  }\n"
+                + "}\n";
+    }
+
     // ------------------------------------------------------------ süreç
 
     public static boolean basla(Context c, Depo.Profil p) {
+        if (p == null || !p.hazir()) {
+            sonHata = "Profil eksik: anahtar üret";
+            return false;
+        }
+        try {
+            File erisim = erisimDosyasi(c);
+            if (erisim.exists() && erisim.length() > 512 * 1024 && !erisim.delete()) {
+                erisim.deleteOnExit();
+            }
+            String cfg = yapilandirma(p, erisim.getAbsolutePath());
+            String ek = "port " + p.port + " · hedef " + p.dest;
+            return calistir(c, cfg, -1, ek, p.port);
+        } catch (Throwable e) {
+            sonHata = e.getClass().getSimpleName() + ": " + e.getMessage();
+            return false;
+        }
+    }
+
+    /** İstemci (VPN) sürecini verilen TUN fd'siyle başlatır. */
+    public static boolean baslaTun(Context c, Istemciler.Istemci i, String host, int tunFd) {
+        try {
+            String cfg = istemciYapilandirma(i, host);
+            return calistir(c, cfg, tunFd, "istemci · " + host + ":" + i.port, 0);
+        } catch (Throwable e) {
+            sonHata = e.getClass().getSimpleName() + ": " + e.getMessage();
+            return false;
+        }
+    }
+
+    private static boolean calistir(Context c, String cfgJson, int tunFd, String baslik, int port) {
         synchronized (KILIT) {
             if (calisiyor) return true;
             sonHata = "";
@@ -207,14 +298,10 @@ public final class Xray {
                 sonHata = "Xray ikilisi yok: " + ikili(c).getAbsolutePath();
                 return false;
             }
-            if (p == null || !p.hazir()) {
-                sonHata = "Profil eksik: anahtar üret";
-                return false;
-            }
             try {
                 File dir = yapDir(c);
                 File cfg = new File(dir, "config.json");
-                byte[] veri = yapilandirma(p).getBytes(StandardCharsets.UTF_8);
+                byte[] veri = cfgJson.getBytes(StandardCharsets.UTF_8);
                 try (FileOutputStream out = new FileOutputStream(cfg)) {
                     out.write(veri);
                 }
@@ -227,12 +314,13 @@ public final class Xray {
                 pb.redirectErrorStream(true);
                 pb.directory(dir);
                 pb.environment().put("XRAY_LOCATION_ASSET", dir.getAbsolutePath());
+                if (tunFd >= 0) pb.environment().put("xray.tun.fd", String.valueOf(tunFd));
                 final Process pr = pb.start();
                 proc = pr;
-                aktifPort = p.port;
+                aktifPort = port;
                 calisiyor = true;
                 sonCikisKodu = 0;
-                ekle("— başlatıldı · port " + p.port + " · hedef " + p.dest + " —");
+                ekle("— başlatıldı · " + baslik + " —");
                 okuyucu = new Thread(new Runnable() {
                     @Override
                     public void run() {

@@ -5,12 +5,23 @@ olarak kullanmayı sağlayan tek amaçlı bir uygulama. İçinde **Xray-core** (
 XTLS-Vision) gömülüdür; internet ünlü bir siteye ait TLS el sıkışmasına benzeyen trafikle
 dışarı çıkar.
 
+- **İki mod**: *Sunucu* (telefonu sunucu yapar) ve *İstemci (VPN)* (telefondaki tüm trafiği
+  başka bir Üs sunucusuna gönderir; cihaz içi VpnService + gömülü Xray tun inbound).
+- **QR okuma**: istemci telefonda QR taranır (Camera2 + ZXing) ya da `USN1|...` kodu yapıştırılır.
+- **Bağlananlar**: sunucu tarafında Xray erişim kaydından okunan kaynak IP / saat / hedef listesi.
 - **Yalnız Wi-Fi**: mobil veriye geçince sunucuyu durdurur, Wi-Fi + internet gelene kadar bekler.
 - **Kendiliğinden toparlar**: bağlantı koparsa / süreç çökerse üstel geri çekilmeyle yeniden başlar.
 - **QR + eşleştirme kodu**: üretilen `vless://` linki QR olarak gösterilir (v2rayNG, Hiddify,
   sing-box okutur); `USN1|...` kodu cihazlar arası taşınır (özel anahtar içermez).
 - **Profiller**: birden çok sunucu profili, aktif profil seçimi, anahtar yenileme.
 - **GitHub Releases ile güncelleme**: yeni sürüm çıkınca uygulama güncellenmeden kullanılamaz.
+
+## İki cihazda kurulum
+
+1. **Sunucu telefon**: Üs → *Sunucu* sekmesi → **Başlat** → "Eşleştirme kodu" / QR.
+2. **İstemci telefon**: Üs → *İstemci (VPN)* sekmesi → **QR kodu tara** (ya da kodu yapıştır) → **Bağlan** → Android VPN izni "Tamam".
+3. Bağlantı seçimi: kod hem sunucunun yerel IP'sini hem dış adresini taşır; istemci erişilebilen
+   ilkini otomatik dener (önce yerel, sonra dış adres).
 
 ## Kurulum
 

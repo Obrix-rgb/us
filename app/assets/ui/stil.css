@@ -188,3 +188,28 @@ button.tehlike { border-color: #5A2A2A; color: #FFB0B0; }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-thumb { background: #22304F; border-radius: 3px; }
+
+/* ---------------------------------------------------------------- mod sekmeleri */
+.mod-sekmeler {
+  display: flex; gap: 8px; padding: 10px 14px 0;
+}
+.mod-sekme {
+  flex: 1; padding: 10px 12px; font-size: 13px; font-weight: 600;
+  border-radius: 12px; background: #131C36; color: var(--soluk);
+  border: 1px solid var(--cizgi);
+}
+.mod-sekme.secili {
+  background: linear-gradient(135deg, #1E8FB5, #5AD2F4);
+  color: #04141F; border-color: transparent;
+}
+
+/* ---------------------------------------------------------------- bağlananlar */
+.satir-bag { padding: 10px 12px; }
+.nokta {
+  width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px;
+  background: #3A4A6B; display: inline-block;
+}
+.nokta.canli { background: var(--yesil); box-shadow: 0 0 8px var(--yesil); }
+.durum-etiket { font-size: 10px; padding: 3px 8px; border-radius: 999px; }
+.durum-etiket.kabul { background: #123526; color: #6CE2AE; }
+.durum-etiket.ret { background: #3A1A1A; color: #FF9C9C; }

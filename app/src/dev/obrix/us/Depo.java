@@ -255,6 +255,14 @@ public final class Depo {
 
     /** Uygulamalar arası taşınabilir eşleştirme kodu: "USN1|" + base64url(json). */
     public static String kod(Profil p) {
+        return kod(p, "");
+    }
+
+    /**
+     * Eşleştirme kodu. yerel (aynı Wi-Fi IP'si) da koda girer: istemci aynı ağdaysa onu,
+     * dışarıdaysa "x" (dış adres) alanını dener.
+     */
+    public static String kod(Profil p, String yerel) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("s", p.ad);
         m.put("p", p.port);
@@ -263,6 +271,7 @@ public final class Depo {
         m.put("k", p.acik);
         m.put("i", p.sid);
         m.put("x", p.disAdres);
+        m.put("y", yerel == null ? "" : yerel);
         m.put("f", p.fp);
         m.put("a", p.akis);
         // Özel anahtar koda GİRMEZ: kod istemciye/arkadaşa verilebilir olmalı.
@@ -292,6 +301,7 @@ public final class Depo {
             m.put("acik", Json.al(j, "k", ""));
             m.put("sid", Json.al(j, "i", ""));
             m.put("disAdres", Json.al(j, "x", ""));
+            m.put("yerelIp", Json.al(j, "y", ""));
             m.put("fp", Json.al(j, "f", "chrome"));
             m.put("akis", Json.al(j, "a", "xtls-rprx-vision"));
             return m;

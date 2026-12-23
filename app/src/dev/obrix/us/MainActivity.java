@@ -2,16 +2,21 @@ package dev.obrix.us;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
 import java.util.Map;
@@ -19,8 +24,12 @@ import java.util.Map;
 /** Arayüz kabuğu: WebView + 127.0.0.1'deki yerel arayüz sunucusu + köprü. */
 public final class MainActivity extends Activity implements Kopru.Yuva {
     private static WeakReference<MainActivity> acik = new WeakReference<>(null);
+    private static final int ISTEK_VPN = 43;
+    private static final int ISTEK_KAMERA = 42;
 
     private WebView web;
+    private FrameLayout kok;
+    private FrameLayout qrKutu;
     private YerelSunucu sunucu;
     private Kopru kopru;
     private final Handler ana = new Handler(Looper.getMainLooper());
@@ -82,7 +91,29 @@ public final class MainActivity extends Activity implements Kopru.Yuva {
                 return yerelKok == null || !u.startsWith(yerelKok);
             }
         });
-        setContentView(web);
+        kok = new FrameLayout(this);
+        kok.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        qrKutu = new FrameLayout(this);
+        qrKutu.setBackgroundColor(0xFF000000);
+        qrKutu.setVisibility(View.GONE);
+        kok.addView(qrKutu, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(kok);
+
+        VpnServisi.dinleyici = new VpnServisi.Dinleyici() {
+            @Override
+            public void durumDegisti() {
+                final Kopru k = kopru;
+                if (k == null) return;
+                ana.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        k.olay("durum", null);
+                    }
+                });
+            }
+        };
 
         sunucu = new YerelSunucu(this);
         try {
@@ -117,6 +148,11 @@ public final class MainActivity extends Activity implements Kopru.Yuva {
     @Override
     protected void onDestroy() {
         UsServisi.dinleyici = null;
+        VpnServisi.dinleyici = null;
+        try {
+            Qr.durdur();
+        } catch (Throwable ignored) {
+        }
         if (sunucu != null) sunucu.dur();
         if (kopru != null) kopru = null;
         super.onDestroy();
@@ -139,6 +175,129 @@ public final class MainActivity extends Activity implements Kopru.Yuva {
         }, "us-guncelleme");
         t.setDaemon(true);
         t.start();
+    }
+
+    // ------------------------------------------------------------ köprüden çağrılar
+
+    public static void vpnIzniAc() {
+        MainActivity m = acik.get();
+        if (m != null) m.vpnIzniIste();
+    }
+
+    public static void qrAc() {
+        MainActivity m = acik.get();
+        if (m != null) m.qrBaslat();
+    }
+
+    public static void qrKapat() {
+        MainActivity m = acik.get();
+        if (m != null) m.qrDurdur();
+    }
+
+    // ------------------------------------------------------------ VPN izni
+
+    /** VpnService.prepare ekranını açar; sonuç onActivityResult'ta işlenir. */
+    void vpnIzniIste() {
+        ana.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = VpnService.prepare(MainActivity.this);
+                    if (i == null) {
+                        VpnServisi.bagla(MainActivity.this);
+                        return;
+                    }
+                    startActivityForResult(i, ISTEK_VPN);
+                } catch (Throwable e) {
+                    if (kopru != null) kopru.olay("vpn", Json.nesne("ok", false, "hata", e.getMessage()));
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int istek, int sonuc, Intent veri) {
+        super.onActivityResult(istek, sonuc, veri);
+        if (istek == ISTEK_VPN) {
+            boolean izin = sonuc == RESULT_OK;
+            if (izin) VpnServisi.bagla(this);
+            if (kopru != null) {
+                kopru.olay("vpn", Json.nesne("ok", izin, "hata", izin ? "" : "VPN izni verilmedi"));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ QR okuma
+
+    void qrBaslat() {
+        ana.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 23
+                            && checkSelfPermission(Manifest.permission.CAMERA)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, ISTEK_KAMERA);
+                        return;
+                    }
+                    qrAcInternal();
+                } catch (Throwable e) {
+                    if (kopru != null) kopru.olay("qrHata", e.getMessage());
+                }
+            }
+        });
+    }
+
+    private void qrAcInternal() {
+        qrKutu.setVisibility(View.VISIBLE);
+        int h = getResources().getDisplayMetrics().heightPixels;
+        Qr.basla(this, qrKutu, h, new Qr.Dinleyici() {
+            @Override
+            public void bulundu(final String metin) {
+                ana.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        qrKutu.setVisibility(View.GONE);
+                        if (kopru != null) kopru.olay("qr", metin);
+                    }
+                });
+            }
+
+            @Override
+            public void hata(final String mesaj) {
+                ana.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        qrKutu.setVisibility(View.GONE);
+                        if (kopru != null) kopru.olay("qrHata", mesaj);
+                    }
+                });
+            }
+        });
+    }
+
+    void qrDurdur() {
+        ana.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Qr.durdur();
+                } catch (Throwable ignored) {
+                }
+                if (qrKutu != null) qrKutu.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int istek, String[] izinler, int[] sonuclar) {
+        super.onRequestPermissionsResult(istek, izinler, sonuclar);
+        if (istek == ISTEK_KAMERA) {
+            boolean verildi = sonuclar != null && sonuclar.length > 0
+                    && sonuclar[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if (verildi) qrAcInternal();
+            else if (kopru != null) kopru.olay("qrHata", "Kamera izni verilmedi");
+        }
     }
 
     // ------------------------------------------------------------ köprü yuvası

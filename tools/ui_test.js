@@ -125,7 +125,16 @@ function durumYaniti(ek) {
     ],
     aktifId: 'abcd1234',
     kilavuzGoruldu: true,
-    gunluk: ['— başlatıldı · port 8443 · hedef www.turkiye.gov.tr —']
+    gunluk: ['— başlatıldı · port 8443 · hedef www.turkiye.gov.tr —'],
+    vpnDurum: 'kapali', vpnMesaj: '', vpnAdres: '', vpnIzinGerek: false,
+    istemciler: [
+      { id: 'c1', ad: 'Ev', adres: 'ev.duckdns.org', yerel: '192.168.1.44', port: 8443, dest: 'www.turkiye.gov.tr' }
+    ],
+    istemciAktifId: 'c1',
+    sonBaglantilar: [
+      { ip: '192.168.1.77', sayi: 3, sonZaman: '2026/12/23 19:05:35', hedef: 'tcp:example.com:443',
+        durum: 'accepted', email: 'us', cevrimli: true, cevrimici: true }
+    ]
   }, ek || {});
 }
 
@@ -237,6 +246,51 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   });
   ok(!getir('#guncelleme-katman').classList.contains('gizli'), 'güncelleme katmanı açıldı');
   ok(getir('#gunc-durum').textContent.indexOf('1.1.0') >= 0, 'yeni sürüm yazıldı');
+
+  console.log('— 1.2.0: mod sekmeleri, istemci (VPN), QR okuma, bağlananlar');
+  ok(html.includes('id="mod-sunucu"') && html.includes('id="mod-istemci"'), 'mod sekmeleri var');
+  ok(html.includes('id="bolum-istemci"') && html.includes('id="btn-vpn"'), 'istemci bölümü + Bağlan düğmesi var');
+  ok(html.includes('id="btn-qr-tara"') && html.includes('id="g-istemci-kod"'), 'QR tara + kod ekle alanları var');
+  ok(html.includes('id="baglananlar-liste"'), 'bağlananlar listesi var');
+  ok(html.includes('android') === false, 'html android referansı yok');
+
+  ok(getir('#istemci-liste').innerHTML.indexOf('ev.duckdns.org') >= 0, 'istemci listesi çizildi');
+  ok(getir('#baglananlar-liste').innerHTML.indexOf('192.168.1.77') >= 0, 'bağlananlar listesi çizildi');
+  ok(getir('#baglananlar-liste').innerHTML.indexOf('nokta canli') >= 0, 'çevrimiçi noktası yeşil');
+
+  getir('#mod-istemci').click();
+  await bekle(10);
+  ok(!getir('#bolum-istemci').classList.contains('gizli'), 'istemci sekmesi açıldı');
+  ok(getir('#bolum-sunucu').classList.contains('gizli'), 'sunucu bölümü gizlendi');
+  ok(getir('#mod-istemci').classList.contains('secili'), 'istemci sekmesi seçili');
+  getir('#mod-sunucu').click();
+  await bekle(10);
+  ok(!getir('#bolum-sunucu').classList.contains('gizli'), 'sunucu sekmesine dönüldü');
+
+  cagrilar.length = 0;
+  getir('#btn-vpn').click();
+  await bekle(20);
+  ok(cagrilar.some((c) => c.metot === 'istemciBagla'), 'Bağlan → istemciBagla çağrıldı');
+
+  cagrilar.length = 0;
+  getir('#btn-qr-tara').click();
+  await bekle(20);
+  ok(cagrilar.some((c) => c.metot === 'qrBasla'), 'QR tara → kamera açıldı (qrBasla)');
+  cagrilar.length = 0;
+  pencere.__olay({ olay: 'qr', veri: durumYaniti().kod });
+  await bekle(20);
+  ok(cagrilar.some((c) => c.metot === 'istemciEkle' && c.args.a === durumYaniti().kod),
+    'QR okununca istemciEkle çağrıldı (kod aynen gönderildi)');
+
+  cagrilar.length = 0;
+  pencere.__olay({ olay: 'qrHata', veri: 'Kamera izni verilmedi' });
+  await bekle(10);
+  ok(getir('#toast').textContent.indexOf('Kamera') >= 0, 'qrHata toast gösterdi');
+
+  cagrilar.length = 0;
+  getir('#btn-baglanan-yenile').click();
+  await bekle(20);
+  ok(cagrilar.some((c) => c.metot === 'baglananlar'), 'bağlananlar yenilendi');
 
   console.log('');
   console.log('geçen: ' + gecen + ', kalan: ' + kalan);

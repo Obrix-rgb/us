@@ -96,6 +96,38 @@ public final class Kopru {
                 return anahtarUret();
             case "profilIceAl":
                 return profilIceAl(s1);
+            case "istemciler":
+                return durumHaritasi();
+            case "istemciEkle":
+                return istemciEkle(s1);
+            case "istemciSil":
+                return istemciSil(s1);
+            case "istemciSec":
+                return istemciSec(s1);
+            case "istemciBagla":
+                return istemciBagla();
+            case "istemciKes":
+                VpnServisi.kes(ctx);
+                return durumHaritasi();
+            case "vpnIzniIste":
+                MainActivity.vpnIzniAc();
+                return Sonuc.basarili("VPN izni isteniyor");
+            case "qrBasla":
+                MainActivity.qrAc();
+                return Sonuc.basarili("Kamera açılıyor");
+            case "qrDurdur":
+                MainActivity.qrKapat();
+                return Sonuc.basarili("");
+            case "baglananlar": {
+                Map<String, Object> m = Sonuc.basarili("");
+                m.put("liste", Baglantilar.ozet(ctx));
+                return m;
+            }
+            case "baglananlarTemizle":
+                Baglantilar.temizle(ctx);
+                Map<String, Object> mm = Sonuc.basarili("Temizlendi");
+                mm.put("liste", Baglantilar.ozet(ctx));
+                return mm;
             case "kodCoz":
                 return Depo.koduCoz(s1);
             case "internetAdres": {
@@ -174,11 +206,32 @@ public final class Kopru {
         m.put("calisiyor", Xray.calisiyor());
         m.put("profil", profilHaritasi(p));
         m.put("link", Depo.link(p, p.sunucuAdresi()));
-        m.put("kod", Depo.kod(p));
+        m.put("kod", Depo.kod(p, Ag.yerelIp()));
         m.put("gunluk", new ArrayList<Object>(Xray.gunluk()));
         m.put("profiller", profillerListesi());
         m.put("aktifId", p.id);
         m.put("kilavuzGoruldu", Ayarlar.al(ctx).kilavuzGoruldu());
+
+        // ---- istemci modu
+        m.put("vpnDurum", VpnServisi.durum);
+        m.put("vpnMesaj", VpnServisi.mesaj);
+        m.put("vpnAdres", VpnServisi.kullanilanAdres);
+        m.put("vpnIzinGerek", VpnServisi.izinGerek(ctx));
+        List<Object> il = new ArrayList<>();
+        Istemciler.Istemci aktifI = Istemciler.aktif(ctx);
+        for (Istemciler.Istemci x : Istemciler.listele(ctx)) {
+            Map<String, Object> im = new LinkedHashMap<>();
+            im.put("id", x.id);
+            im.put("ad", x.ad);
+            im.put("adres", x.adres);
+            im.put("yerel", x.yerel);
+            im.put("port", x.port);
+            im.put("dest", x.dest);
+            il.add(im);
+        }
+        m.put("istemciler", il);
+        m.put("istemciAktifId", aktifI == null ? "" : aktifI.id);
+        m.put("sonBaglantilar", Baglantilar.ozet(ctx));
         return m;
     }
 
@@ -293,6 +346,55 @@ public final class Kopru {
         while (t.endsWith("/")) t = t.substring(0, t.length() - 1);
         if (t.endsWith(":443")) t = t.substring(0, t.length() - 4);
         return t;
+    }
+
+    // ------------------------------------------------------------ istemci modu
+
+    private Map<String, Object> istemciEkle(String kod) {
+        Map<String, Object> c = Depo.koduCoz(kod);
+        if (!Json.alBool(c, "ok", false)) return c;
+        Istemciler.Istemci i = new Istemciler.Istemci();
+        i.id = Depo.rastgeleHex(4);
+        i.ad = Json.al(c, "ad", "Sunucu");
+        i.port = (int) Json.alSayi(c, "port", 8443);
+        i.dest = Json.al(c, "dest", "www.turkiye.gov.tr");
+        i.uuid = Json.al(c, "uuid", "");
+        i.acik = Json.al(c, "acik", "");
+        i.sid = Json.al(c, "sid", "");
+        i.adres = Json.al(c, "disAdres", "");
+        i.yerel = Json.al(c, "yerelIp", "");
+        i.fp = Json.al(c, "fp", "chrome");
+        i.akis = Json.al(c, "akis", "xtls-rprx-vision");
+        if (i.adres.isEmpty() && i.yerel.isEmpty()) {
+            return Sonuc.hata("Kodda sunucu adresi yok (sunucu tarafında 'Dış adres' girilmemiş)");
+        }
+        Istemciler.kaydet(ctx, i);
+        Map<String, Object> m = durumHaritasi();
+        m.put("mesaj", "Sunucu eklendi: " + i.ad + " · " + (i.adres.isEmpty() ? i.yerel : i.adres));
+        return m;
+    }
+
+    private Map<String, Object> istemciSil(String id) {
+        if (!Istemciler.sil(ctx, id)) return Sonuc.hata("İstemci profili bulunamadı");
+        return durumHaritasi();
+    }
+
+    private Map<String, Object> istemciSec(String id) {
+        Istemciler.aktifYap(ctx, id);
+        return durumHaritasi();
+    }
+
+    private Map<String, Object> istemciBagla() {
+        if (Istemciler.aktif(ctx) == null) return Sonuc.hata("Önce bir sunucu ekle (QR okut / kod yapıştır)");
+        if (VpnServisi.izinGerek(ctx)) {
+            Map<String, Object> m = Sonuc.basarili("VPN izni isteniyor");
+            m.put("izinGerek", true);
+            return m;
+        }
+        VpnServisi.bagla(ctx);
+        Map<String, Object> m = durumHaritasi();
+        m.put("mesaj", "Bağlanılıyor…");
+        return m;
     }
 
     // ------------------------------------------------------------ ayarlar

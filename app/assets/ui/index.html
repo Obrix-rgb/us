@@ -18,121 +18,178 @@
     <div class="rozet kapali" id="rozet">kapalı</div>
   </header>
 
+  <div class="mod-sekmeler">
+    <button class="mod-sekme secili" id="mod-sunucu" data-mod="sunucu">Sunucu</button>
+    <button class="mod-sekme" id="mod-istemci" data-mod="istemci">İstemci (VPN)</button>
+  </div>
+
   <main id="icerik">
 
-    <!-- ================= durum ================= -->
-    <section class="kart">
-      <button id="btn-calisma" class="buyuk">Başlat</button>
-      <div class="durum" id="durum-metin">Kapalı</div>
-      <div class="cip-satir">
-        <span class="cip" id="cip-port">port —</span>
-        <span class="cip" id="cip-ag">ağ —</span>
-        <span class="cip" id="cip-xray">xray —</span>
-      </div>
-      <div class="ince" id="durum-alt"></div>
-    </section>
+    <!-- ============================================================ SUNUCU -->
+    <div id="bolum-sunucu">
 
-    <!-- ================= bağlantı ================= -->
-    <section class="kart">
-      <div class="kart-baslik">Bağlantı</div>
-      <div class="qr-kutu" id="qr-kutu">
-        <canvas id="qr" width="720" height="720"></canvas>
-      </div>
-      <div id="qr-bos" class="ince gizli">Dış adres girilmeden QR üretilemez. Aşağıya ev ağının
-        adresini (ör. <code>ev.duckdns.org</code>) yaz ya da aynı Wi-Fi'deyken yerel IP'yi kullan.</div>
-      <div class="alan-baslik">Link (v2rayNG / Hiddify QR'ı okutabilir)</div>
-      <div class="kod-kutu" id="link-metin">—</div>
-      <div class="dugme-satir">
-        <button class="kucuk" id="btn-link-kopya">Linki kopyala</button>
-        <button class="kucuk" id="btn-qr-yerel">Yerel IP ile QR</button>
-      </div>
-      <div class="alan-baslik">Eşleştirme kodu</div>
-      <div class="kod-kutu kucuk-kod" id="kod-metin">—</div>
-      <div class="dugme-satir">
-        <button class="kucuk" id="btn-kod-kopya">Kodu kopyala</button>
-      </div>
-      <div class="ince">Kod özel anahtar içermez; bir başka cihaza "istemci kaydı" olarak eklenebilir.
-        Bağlanmak için v2rayNG → + → QR okut.</div>
-    </section>
+      <section class="kart">
+        <button id="btn-calisma" class="buyuk">Başlat</button>
+        <div class="durum" id="durum-metin">Kapalı</div>
+        <div class="cip-satir">
+          <span class="cip" id="cip-port">port —</span>
+          <span class="cip" id="cip-ag">ağ —</span>
+          <span class="cip" id="cip-xray">xray —</span>
+        </div>
+        <div class="ince" id="durum-alt"></div>
+      </section>
 
-    <!-- ================= sunucu ayarları ================= -->
-    <section class="kart">
-      <div class="kart-baslik">Sunucu</div>
-      <label class="etiket" for="g-ad">Ad</label>
-      <input class="girdi" id="g-ad" type="text" autocomplete="off" spellcheck="false">
-      <label class="etiket" for="g-port">Port (1024–65535)</label>
-      <input class="girdi" id="g-port" type="number" inputmode="numeric" min="1024" max="65535">
-      <label class="etiket" for="g-dest">Hedef site (SNI)</label>
-      <input class="girdi" id="g-dest" type="text" autocomplete="off" spellcheck="false" placeholder="www.turkiye.gov.tr">
-      <div class="cip-satir" id="dest-oneriler">
-        <button class="cip dugme-cip" data-dest="www.turkiye.gov.tr">turkiye.gov.tr</button>
-        <button class="cip dugme-cip" data-dest="www.microsoft.com">microsoft.com</button>
-        <button class="cip dugme-cip" data-dest="www.google.com">google.com</button>
-        <button class="cip dugme-cip" data-dest="www.youtube.com">youtube.com</button>
-        <button class="cip dugme-cip" data-dest="www.apple.com">apple.com</button>
-      </div>
-      <label class="etiket" for="g-dis">Dış adres (ddns / tünel — boş olabilir)</label>
-      <input class="girdi" id="g-dis" type="text" autocomplete="off" spellcheck="false" placeholder="ev.duckdns.org">
-      <div class="dugme-satir">
-        <button class="kucuk birincil" id="btn-kaydet">Kaydet</button>
-        <button class="kucuk" id="btn-dis-ip">Dış IP'yi bul</button>
-      </div>
-      <div class="ince" id="ip-bilgi"></div>
-    </section>
+      <section class="kart">
+        <div class="kart-baslik">Bağlantı</div>
+        <div class="qr-kutu" id="qr-kutu">
+          <canvas id="qr" width="720" height="720"></canvas>
+        </div>
+        <div id="qr-bos" class="ince gizli">Dış adres girilmeden QR üretilemez. Aşağıya ev ağının
+          adresini (ör. <code>ev.duckdns.org</code>) yaz ya da aynı Wi-Fi'deyken yerel IP'yi kullan.</div>
+        <div class="alan-baslik">Link (v2rayNG / Hiddify QR'ı okutabilir)</div>
+        <div class="kod-kutu" id="link-metin">—</div>
+        <div class="dugme-satir">
+          <button class="kucuk" id="btn-link-kopya">Linki kopyala</button>
+          <button class="kucuk" id="btn-qr-yerel">Yerel IP ile QR</button>
+        </div>
+        <div class="alan-baslik">Eşleştirme kodu (Üs uygulamasına okut)</div>
+        <div class="kod-kutu kucuk-kod" id="kod-metin">—</div>
+        <div class="dugme-satir">
+          <button class="kucuk" id="btn-kod-kopya">Kodu kopyala</button>
+        </div>
+        <div class="ince">Kod özel anahtar içermez; başka bir telefondaki Üs uygulamasında
+          "İstemci" sekmesinden QR okutularak içe alınır. Kod hem yerel IP'yi hem dış adresi taşır.</div>
+      </section>
 
-    <!-- ================= anahtarlar ================= -->
-    <section class="kart">
-      <div class="kart-baslik">Anahtarlar</div>
-      <div class="anahtar-satir"><span>UUID</span><code id="a-uuid">—</code></div>
-      <div class="anahtar-satir"><span>Açık anahtar</span><code id="a-acik">—</code></div>
-      <div class="anahtar-satir"><span>Short ID</span><code id="a-sid">—</code></div>
-      <div class="dugme-satir">
-        <button class="kucuk" id="btn-acik-kopya">Açık anahtarı kopyala</button>
-        <button class="kucuk tehlike" id="btn-yenile">Anahtarları yenile</button>
-      </div>
-      <div class="ince">Anahtar yenilenirse eski link/QR ile bağlanan istemciler kesilir.
-        Özel anahtar cihazdan hiç ayrılmaz.</div>
-    </section>
+      <section class="kart">
+        <div class="kart-baslik">Bağlananlar</div>
+        <div id="baglananlar-liste" class="liste">
+          <div class="ince">Henüz bağlanan yok.</div>
+        </div>
+        <div class="dugme-satir">
+          <button class="kucuk" id="btn-baglanan-yenile">Yenile</button>
+          <button class="kucuk" id="btn-baglanan-temizle">Kaydı temizle</button>
+        </div>
+        <div class="ince">Sunucuya gelen her bağlantının kaynak IP'si, saati ve hedefi
+          Xray erişim kaydından okunur. Yeşil nokta = son 90 saniyede aktif.</div>
+      </section>
 
-    <!-- ================= profiller ================= -->
-    <section class="kart">
-      <div class="kart-baslik">Profiller</div>
-      <div id="profil-liste" class="liste"></div>
-      <div class="dugme-satir">
-        <button class="kucuk" id="btn-profil-ekle">＋ Yeni sunucu</button>
-      </div>
-      <div class="alan-baslik">Kod'dan profili içe al</div>
-      <div class="dugme-satir">
-        <input class="girdi esnek" id="g-kod" type="text" autocomplete="off" spellcheck="false" placeholder="USN1|...">
-        <button class="kucuk" id="btn-kod-al">İçe al</button>
-      </div>
-    </section>
+      <section class="kart">
+        <div class="kart-baslik">Sunucu</div>
+        <label class="etiket" for="g-ad">Ad</label>
+        <input class="girdi" id="g-ad" type="text" autocomplete="off" spellcheck="false">
+        <label class="etiket" for="g-port">Port (1024–65535)</label>
+        <input class="girdi" id="g-port" type="number" inputmode="numeric" min="1024" max="65535">
+        <label class="etiket" for="g-dest">Hedef site (SNI)</label>
+        <input class="girdi" id="g-dest" type="text" autocomplete="off" spellcheck="false" placeholder="www.turkiye.gov.tr">
+        <div class="cip-satir" id="dest-oneriler">
+          <button class="cip dugme-cip" data-dest="www.turkiye.gov.tr">turkiye.gov.tr</button>
+          <button class="cip dugme-cip" data-dest="www.microsoft.com">microsoft.com</button>
+          <button class="cip dugme-cip" data-dest="www.google.com">google.com</button>
+          <button class="cip dugme-cip" data-dest="www.youtube.com">youtube.com</button>
+          <button class="cip dugme-cip" data-dest="www.apple.com">apple.com</button>
+        </div>
+        <label class="etiket" for="g-dis">Dış adres (ddns / tünel — boş olabilir)</label>
+        <input class="girdi" id="g-dis" type="text" autocomplete="off" spellcheck="false" placeholder="ev.duckdns.org">
+        <div class="dugme-satir">
+          <button class="kucuk birincil" id="btn-kaydet">Kaydet</button>
+          <button class="kucuk" id="btn-dis-ip">Dış IP'yi bul</button>
+        </div>
+        <div class="ince" id="ip-bilgi"></div>
+      </section>
 
-    <!-- ================= ayarlar ================= -->
-    <section class="kart">
-      <div class="kart-baslik">Ayarlar</div>
-      <label class="onay">
-        <input type="checkbox" id="k-sadece-wifi">
-        <span>Yalnız Wi-Fi'de çalış (mobil veride durur)</span>
-      </label>
-      <label class="onay">
-        <input type="checkbox" id="k-oto-basla">
-        <span>Telefon açılınca kendiliğinden başlat</span>
-      </label>
-      <div class="ince">Pil tasarrufu sunucuyu öldürebilir: Ayarlar → Uygulamalar → Üs → Pil →
-        <b>Kısıtlamasız</b> seç.</div>
-    </section>
+      <section class="kart">
+        <div class="kart-baslik">Anahtarlar</div>
+        <div class="anahtar-satir"><span>UUID</span><code id="a-uuid">—</code></div>
+        <div class="anahtar-satir"><span>Açık anahtar</span><code id="a-acik">—</code></div>
+        <div class="anahtar-satir"><span>Short ID</span><code id="a-sid">—</code></div>
+        <div class="dugme-satir">
+          <button class="kucuk" id="btn-acik-kopya">Açık anahtarı kopyala</button>
+          <button class="kucuk tehlike" id="btn-yenile">Anahtarları yenile</button>
+        </div>
+        <div class="ince">Anahtar yenilenirse eski link/QR ile bağlanan istemciler kesilir.
+          Özel anahtar cihazdan hiç ayrılmaz.</div>
+      </section>
 
-    <!-- ================= günlük ================= -->
-    <section class="kart">
-      <div class="kart-baslik">Günlük</div>
-      <pre id="gunluk" class="gunluk">—</pre>
-      <div class="dugme-satir">
-        <button class="kucuk" id="btn-gunluk-temizle">Günlüğü temizle</button>
-      </div>
-    </section>
+      <section class="kart">
+        <div class="kart-baslik">Profiller</div>
+        <div id="profil-liste" class="liste"></div>
+        <div class="dugme-satir">
+          <button class="kucuk" id="btn-profil-ekle">＋ Yeni sunucu</button>
+        </div>
+      </section>
 
-    <!-- ================= sürüm ================= -->
+      <section class="kart">
+        <div class="kart-baslik">Ayarlar</div>
+        <label class="onay">
+          <input type="checkbox" id="k-sadece-wifi">
+          <span>Yalnız Wi-Fi'de çalış (mobil veride durur)</span>
+        </label>
+        <label class="onay">
+          <input type="checkbox" id="k-oto-basla">
+          <span>Telefon açılınca kendiliğinden başlat</span>
+        </label>
+        <div class="ince">Pil tasarrufu sunucuyu öldürebilir: Ayarlar → Uygulamalar → Üs → Pil →
+          <b>Kısıtlamasız</b> seç.</div>
+      </section>
+
+      <section class="kart">
+        <div class="kart-baslik">Günlük</div>
+        <pre id="gunluk" class="gunluk">—</pre>
+        <div class="dugme-satir">
+          <button class="kucuk" id="btn-gunluk-temizle">Günlüğü temizle</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================ İSTEMCİ -->
+    <div id="bolum-istemci" class="gizli">
+
+      <section class="kart">
+        <button id="btn-vpn" class="buyuk">Bağlan</button>
+        <div class="durum" id="vpn-metin">Kapalı</div>
+        <div class="cip-satir">
+          <span class="cip" id="vpn-adres">adres —</span>
+          <span class="cip" id="vpn-durum">kapalı</span>
+        </div>
+        <div class="ince">Bağlandığında bu telefondaki <b>tüm uygulamaların</b> trafiği sunucuya gider.
+          İlk bağlanışta Android "VPN bağlantı isteği" izni sorar — <b>Tamam</b> de.</div>
+      </section>
+
+      <section class="kart">
+        <div class="kart-baslik">Sunucu ekle</div>
+        <div class="dugme-satir">
+          <button class="kucuk birincil" id="btn-qr-tara">📷 QR kodu tara</button>
+        </div>
+        <div class="alan-baslik">ya da eşleştirme kodunu yapıştır</div>
+        <div class="dugme-satir">
+          <input class="girdi esnek" id="g-istemci-kod" type="text" autocomplete="off" spellcheck="false" placeholder="USN1|...">
+          <button class="kucuk" id="btn-istemci-ekle">Ekle</button>
+        </div>
+        <div class="ince">Kodu/QR'ı sunucu telefonundaki <b>Sunucu</b> sekmesinden alırsın
+          ("Eşleştirme kodu" veya QR). Kod içinde sunucunun yerel IP'si ve varsa dış adresi
+          birlikte taşınır; bağlanırken erişilebilen ilk adres otomatik seçilir.</div>
+      </section>
+
+      <section class="kart">
+        <div class="kart-baslik">Sunucular</div>
+        <div id="istemci-liste" class="liste">
+          <div class="ince">Henüz sunucu eklenmedi.</div>
+        </div>
+      </section>
+
+      <section class="kart">
+        <div class="kart-baslik">Yerel ağ dışında?</div>
+        <div class="ince">Aynı Wi-Fi'deki sunucuya yerel IP ile bağlanılır. Ev dışındayken
+          (mobil veri / başka Wi-Fi) sunucu telefonunun dışarıdan bulunabilir bir adresi olması
+          gerekir: <b>Dış adres</b> alanına DDNS adını (ör. <code>ev.duckdns.org</code>) ya da
+          gerçek IP'yi yaz. Ev interneti CGNAT arkasındaysa (WAN IP ile "Dış IP'yi bul" farklıysa)
+          hiçbir uygulama bunu çözemez; modemde port yönlendirme yapmak ya da operatörden gerçek IP
+          istemek gerekir.</div>
+      </section>
+    </div>
+
+    <!-- ================= sürüm (her iki mod) ================= -->
     <section class="kart">
       <div class="kart-baslik">Sürüm</div>
       <div class="ince" id="surum-bilgi">—</div>
@@ -164,14 +221,14 @@
     <div class="kilavuz-kutu">
       <div class="kilavuz-baslik">Nasıl kullanılır?</div>
       <ol class="kilavuz-liste">
-        <li>Bu telefonu şarjda, <b>ev Wi-Fi'sine bağlı</b> bırak.</li>
-        <li>Buradaki QR'ı istemci telefondaki <b>v2rayNG</b> (veya Hiddify) uygulamasında
-          "+" → <b>QR kodu tara</b> ile okut.</li>
-        <li>İstemcide bağlan; tüm uygulamalar bu telefondan çıkar.</li>
+        <li>Bu telefonu şarjda, <b>ev Wi-Fi'sine bağlı</b> bırak; <b>Sunucu</b> sekmesinde
+          <b>Başlat</b>'a bas.</li>
+        <li>Diğer telefonda Üs uygulamasında <b>İstemci (VPN)</b> sekmesine geç, <b>QR kodu tara</b>
+          ile bu telefondaki QR'ı okut.</li>
+        <li>İstemci telefonda <b>Bağlan</b>'a bas; Android VPN izni sorduğunda onayla.</li>
       </ol>
-      <div class="ince">Okul/başka ağdan erişmek için bu telefonun dışarıdan bulunabilir bir adresi
-        olmalı: modemde port yönlendirme (8443 → bu telefon) + ddns, ya da bir tünel.
-        Aynı Wi-Fi'deysen "Yerel IP ile QR" yeter.</div>
+      <div class="ince">Ev dışından bağlanmak için sunucu telefonunun dışarıdan ulaşılabilir bir adresi
+        olmalı (modemde port yönlendirme + DDNS). Aynı Wi-Fi'deysen ek bir şey gerekmez.</div>
       <button id="kilavuz-kapat" class="kucuk birincil">Anladım</button>
     </div>
   </div>
