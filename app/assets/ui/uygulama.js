@@ -346,6 +346,23 @@
       });
     });
 
+    $('#btn-dis-ip-yaz').addEventListener('click', function () {
+      cagir('internetAdres').then(function (r) {
+        if (!r || !r.ok || !r.ip) { toast('Dış adres bulunamadı (internet yok?)'); return; }
+        $('#g-dis').value = r.ip;
+        cagir('profilKaydet', { disAdres: r.ip }).then(function (r2) {
+          if (r2 && r2.ok) {
+            toast('Dış adres yazıldı: ' + r.ip);
+            $('#ip-bilgi').textContent = 'Sabit IP kullanılıyor: ' + r.ip +
+              ' — modeme port yönlendirme (8443/TCP) yapmayı unutma.';
+            yukle(true);
+          } else {
+            toast((r2 && r2.hata) || 'Kaydedilemedi');
+          }
+        });
+      });
+    });
+
     $('#btn-qr-yerel').addEventListener('click', function () {
       if (!S.yerelIp) { toast('Yerel IP bulunamadı (Wi-Fi bağlı mı?)'); return; }
       $('#g-dis').value = S.yerelIp;

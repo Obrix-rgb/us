@@ -252,6 +252,7 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(html.includes('id="bolum-istemci"') && html.includes('id="btn-vpn"'), 'istemci bölümü + Bağlan düğmesi var');
   ok(html.includes('id="btn-qr-tara"') && html.includes('id="g-istemci-kod"'), 'QR tara + kod ekle alanları var');
   ok(html.includes('id="baglananlar-liste"'), 'bağlananlar listesi var');
+  ok(html.includes('id="btn-dis-ip-yaz"'), 'Dış IP\'yi adres yaz düğmesi var');
   ok(html.includes('android') === false, 'html android referansı yok');
 
   ok(getir('#istemci-liste').innerHTML.indexOf('ev.duckdns.org') >= 0, 'istemci listesi çizildi');
@@ -286,6 +287,14 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   pencere.__olay({ olay: 'qrHata', veri: 'Kamera izni verilmedi' });
   await bekle(10);
   ok(getir('#toast').textContent.indexOf('Kamera') >= 0, 'qrHata toast gösterdi');
+
+  cagrilar.length = 0;
+  cevaplar.internetAdres = () => ({ ok: true, ip: '85.104.22.7' });
+  getir('#btn-dis-ip-yaz').click();
+  await bekle(20);
+  const yaz = cagrilar.find((c) => c.metot === 'profilKaydet');
+  ok(yaz && yaz.args.disAdres === '85.104.22.7', 'Dış IP adres alanına yazıldı (profilKaydet disAdres)');
+  delete cevaplar.internetAdres;
 
   cagrilar.length = 0;
   getir('#btn-baglanan-yenile').click();
