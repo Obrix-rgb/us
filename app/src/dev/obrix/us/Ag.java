@@ -184,6 +184,33 @@ public final class Ag {
         return "";
     }
 
+    /**
+     * Etkin ağın (tercihen Wi-Fi'nin) DNS çözümleyicileri — telefonun kendi kullandığı sunucular.
+     * Bunlar o hattan her zaman erişilebilir; istemciden gelen DNS sorgularını bunlarla
+     * yanıtlamak DoH'a (sertifika/engel) bağımlılığı kaldırır.
+     */
+    public static java.util.List<String> dnsSunuculari() {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        try {
+            if (cm == null) return l;
+            Network n = wifiAg != null ? wifiAg : cm.getActiveNetwork();
+            if (n == null) return l;
+            android.net.LinkProperties lp = cm.getLinkProperties(n);
+            if (lp == null) return l;
+            for (InetAddress a : lp.getDnsServers()) {
+                if (a == null) continue;
+                String ip = a.getHostAddress();
+                if (ip == null) continue;
+                int y = ip.indexOf('%');               // kapsam (scope) eki: fe80::1%wlan0
+                if (y >= 0) ip = ip.substring(0, y);
+                if (ip.isEmpty() || a.isLoopbackAddress() || a.isLinkLocalAddress()) continue;
+                if (!l.contains(ip)) l.add(ip);
+            }
+        } catch (Throwable ignored) {
+        }
+        return l;
+    }
+
     /** Varsayılan ağ geçidi (modem IP'si) — UPnP yedek yolu için. */
     public static String gatewayIp() {
         try {

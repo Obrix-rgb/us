@@ -306,6 +306,14 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   delete cevaplar.internetAdres;
 
   cagrilar.length = 0;
+  cevaplar.dnsTest = () => ({ ok: true, rapor: '192.168.1.1 ✓ · 1.1.1.1 ✗ · DoH 8.8.8.8 ✗ → seçilen: 192.168.1.1' });
+  getir('#btn-dns-test').click();
+  await bekle(20);
+  ok(cagrilar.some((c) => c.metot === 'dnsTest'), 'DNS test düğmesi dnsTest çağırır');
+  ok(getir('#dns-bilgi').textContent.indexOf('192.168.1.1 ✓') >= 0, 'DNS raporu bilgi satırına yazıldı');
+  delete cevaplar.dnsTest;
+
+  cagrilar.length = 0;
   cevaplar.portYonlendir = () => ({ ok: true, mesaj: 'Port yönlendirme eklendi', disIp: '85.104.22.7' });
   getir('#btn-upnp').click();
   await bekle(20);

@@ -20,6 +20,8 @@ public final class UsServisi extends Service {
     public static volatile String durum = "kapali";   // kapali | wifi-bekliyor | internet-bekliyor | baslatiliyor | calisiyor | hata
     public static volatile String mesaj = "";
     public static volatile long sonDegisim = 0L;
+    /** Son DNS tanılamasının özeti (arayüzde gösterilir, günlüğe de yazılır). */
+    public static volatile String dnsRapor = "";
 
     /** Arayüz tarafı: durum her değiştiğinde çağrılır (aynı süreçte, ana iş parçacığına post edilir). */
     public interface Dinleyici {
@@ -197,7 +199,8 @@ public final class UsServisi extends Service {
         }
         ayarla("baslatiliyor", "Başlatılıyor…", false);
         sonBaslama = System.currentTimeMillis();
-        if (Xray.basla(this, p)) {
+        java.util.List<String> dns = dnsSec(this);
+        if (Xray.basla(this, p, dns)) {
             // portun gerçekten açılmasını kısa süre bekle
             for (int i = 0; i < 20 && ayakta; i++) {
                 if (Xray.dinliyorMu(p.port)) {
@@ -219,6 +222,38 @@ public final class UsServisi extends Service {
             ardilHata++;
             ayarla("hata", Xray.sonHata(), false);
         }
+    }
+
+    // ------------------------------------------------------------ DNS tanılama
+
+    private static java.util.List<String> dnsOnbellek;
+    private static long dnsOnbellekZaman = 0L;
+
+    /**
+     * Çalışan DNS sunucularını döner (60 sn önbellek). İstemciden gelen sorgular bunlarla
+     * yanıtlanır; hiçbiri çalışmazsa DnsTani varsayılan DoH listesine düşer.
+     */
+    static synchronized java.util.List<String> dnsSec(Context c) {
+        long simdi = System.currentTimeMillis();
+        if (dnsOnbellek != null && simdi - dnsOnbellekZaman < 60000L) return dnsOnbellek;
+        java.util.List<String> agDns = new java.util.ArrayList<>(Ag.dnsSunuculari());
+        String gw = Ag.gatewayIp();                      // bazı cihazlarda LinkProperties DNS vermez
+        if (!gw.isEmpty() && !agDns.contains(gw)) agDns.add(gw);
+        DnsTani.Sonuc s = DnsTani.tani(DnsTani.duzAdaylar(agDns), DnsTani.dohAdaylar(), 5000);
+        dnsOnbellek = DnsTani.sec(s);
+        dnsOnbellekZaman = simdi;
+        dnsRapor = s.metin();
+        Xray.not("— DNS: " + dnsRapor + " —");
+        return dnsOnbellek;
+    }
+
+    /** Arayüzdeki "DNS'i test et" düğmesi: yeniden dener; Xray açıksa yeni listeyle yeniden başlatır. */
+    public static synchronized String dnsTestYap(Context c) {
+        dnsOnbellek = null;
+        dnsOnbellekZaman = 0L;
+        dnsSec(c);
+        if (Xray.calisiyor()) Xray.durdur();   // servis döngüsü 1,5 sn içinde yeni DNS ile başlatır
+        return dnsRapor;
     }
 
     // ------------------------------------------------------------ durum + bildirim

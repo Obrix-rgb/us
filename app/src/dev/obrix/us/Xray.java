@@ -165,18 +165,36 @@ public final class Xray {
     }
 
     public static String yapilandirma(Depo.Profil p, String erisimYolu) {
+        return yapilandirma(p, erisimYolu, null);
+    }
+
+    /**
+     * @param dnsSunuculari istemciden gelen DNS sorgularını yanıtlayacak sunucular
+     *                      (DnsTani'nin seçtiği liste). null/boşsa varsayılan DoH listesi.
+     */
+    public static String yapilandirma(Depo.Profil p, String erisimYolu, List<String> dnsSunuculari) {
         String dest = p.dest == null ? "" : p.dest.trim();
         if (dest.endsWith(":443")) dest = dest.substring(0, dest.length() - 4);
         String log = erisimYolu == null || erisimYolu.isEmpty()
                 ? "{\"loglevel\": \"warning\"}"
                 : "{\"loglevel\": \"warning\", \"access\": \"" + erisimYolu + "\"}";
+        List<String> dns = (dnsSunuculari == null || dnsSunuculari.isEmpty())
+                ? DnsTani.varsayilan() : dnsSunuculari;
+        StringBuilder dnsJson = new StringBuilder();
+        for (String s : dns) {
+            if (s == null || s.trim().isEmpty()) continue;
+            if (dnsJson.length() > 0) dnsJson.append(", ");
+            dnsJson.append("\"").append(s.trim().replace("\"", "")).append("\"");
+        }
+        if (dnsJson.length() == 0) dnsJson.append("\"").append(DnsTani.DOH_8).append("\"");
         return "{\n"
                 + "  \"log\": " + log + ",\n"
-                // DNS: istemciden gelen 53/udp sorguları sunucu yanıtlar. Önce DoH (443/TCP)
-                // denenir: ISS'lerin 53/udp dış DNS engelini aşar. "localhost" (sistem çözümleyici)
-                // Android'de çalışmaz — Go, /etc/resolv.conf olmayınca 127.0.0.1:53'e düşer.
-                + "  \"dns\": {\"servers\": [\"https://8.8.8.8/dns-query\","
-                + " \"https://1.1.1.1/dns-query\", \"9.9.9.9\", \"208.67.222.222\"]},\n"
+                // DNS: istemciden gelen 53/udp sorguları sunucu yanıtlar. Uygulama önce
+                // telefonun kendi ağ DNS'ini dener (DnsTani), çalışanları buraya koyar;
+                // hiçbiri çalışmazsa DoH (443/TCP) yedek olarak kalır.
+                // "localhost" (sistem çözümleyici) Android'de çalışmaz — Go,
+                // /etc/resolv.conf olmayınca 127.0.0.1:53'e düşer.
+                + "  \"dns\": {\"servers\": [" + dnsJson + "]},\n"
                 + "  \"inbounds\": [{\n"
                 + "    \"tag\": \"giris\",\n"
                 + "    \"listen\": \"0.0.0.0\",\n"
@@ -213,6 +231,9 @@ public final class Xray {
                 + "    \"rules\": [\n"
                 + "      {\"type\": \"field\", \"inboundTag\": [\"giris\"], \"port\": \"53\","
                 + " \"outboundTag\": \"dns\"},\n"
+                // Xray'in kendi DNS istemcisi de yönlendirmeden geçer: modemin DNS'i
+                // (ör. 192.168.1.1) özel IP kuralına takılmasın diye önce izin veriyoruz.
+                + dnsIzinKurali(dns)
                 + "      {\"type\": \"field\", \"outboundTag\": \"engel\", \"ip\": [\n"
                 + "        \"0.0.0.0/8\", \"10.0.0.0/8\", \"100.64.0.0/10\", \"127.0.0.0/8\",\n"
                 + "        \"169.254.0.0/16\", \"172.16.0.0/12\", \"192.168.0.0/16\",\n"
@@ -220,6 +241,32 @@ public final class Xray {
                 + "    ]\n"
                 + "  }\n"
                 + "}\n";
+    }
+
+    /**
+     * Düz DNS sunucularına (IP) 53/udp'de doğrudan çıkış izni veren yönlendirme kuralı.
+     * DoH (https://...) ve alan adı biçimli sunucular kurala girmez; onlar 443'e gider.
+     */
+    static String dnsIzinKurali(List<String> dnsSunuculari) {
+        if (dnsSunuculari == null) return "";
+        StringBuilder ip = new StringBuilder();
+        for (String s : dnsSunuculari) {
+            if (s == null) continue;
+            String t = s.trim();
+            if (t.isEmpty() || t.contains("://")) continue;
+            if (!ipMi(t)) continue;
+            if (ip.length() > 0) ip.append(", ");
+            ip.append("\"").append(t.contains(":") ? t + "/128" : t + "/32").append("\"");
+        }
+        if (ip.length() == 0) return "";
+        return "      {\"type\": \"field\", \"ip\": [" + ip
+                + "], \"port\": \"53\", \"outboundTag\": \"dogrudan\"},\n";
+    }
+
+    /** Kaba IP kontrolü: yalnız rakam/nokta (IPv4) ya da iki nokta içeren (IPv6). */
+    static boolean ipMi(String t) {
+        if (t.contains(":")) return t.matches("[0-9a-fA-F:]+");
+        return t.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}");
     }
 
     // ------------------------------------------------------------ istemci yapılandırması
@@ -281,6 +328,11 @@ public final class Xray {
     // ------------------------------------------------------------ süreç
 
     public static boolean basla(Context c, Depo.Profil p) {
+        return basla(c, p, null);
+    }
+
+    /** @param dnsSunuculari DnsTani'nin seçtiği, çalıştığı doğrulanmış DNS sunucuları. */
+    public static boolean basla(Context c, Depo.Profil p, List<String> dnsSunuculari) {
         if (p == null || !p.hazir()) {
             sonHata = "Profil eksik: anahtar üret";
             return false;
@@ -290,7 +342,7 @@ public final class Xray {
             if (erisim.exists() && erisim.length() > 512 * 1024 && !erisim.delete()) {
                 erisim.deleteOnExit();
             }
-            String cfg = yapilandirma(p, erisim.getAbsolutePath());
+            String cfg = yapilandirma(p, erisim.getAbsolutePath(), dnsSunuculari);
             String ek = "port " + p.port + " · hedef " + p.dest;
             return calistir(c, cfg, -1, ek, p.port);
         } catch (Throwable e) {
