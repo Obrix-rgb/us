@@ -1,0 +1,357 @@
+package dev.obrix.us;
+
+import android.content.Context;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedList;
+import java.util.List;
+
+/**
+ * Gömülü Xray-core sürecinin yöneticisi.
+ *
+ * İkili dosya APK içinde lib/arm64-v8a/libxray.so adıyla taşınır (Android 10+ yalnız
+ * nativeLibraryDir'den exec'e izin verir). Ayarlar burada JSON'a çevrilip
+ * files/xray/config.json dosyasına yazılır ve süreç "xray run -c ..." ile başlatılır.
+ */
+public final class Xray {
+    private static final int GUNLUK_SINIR = 400;
+    private static final Object KILIT = new Object();
+    private static final LinkedList<String> GUNLUK = new LinkedList<>();
+
+    private static Process proc;
+    private static Thread okuyucu;
+    private static volatile boolean calisiyor = false;
+    private static volatile long sonCikisZaman = 0L;
+    private static volatile int sonCikisKodu = 0;
+    private static volatile String sonHata = "";
+    private static volatile int aktifPort = 0;
+
+    /** Süreç beklenmedik biçimde bittikçe çağrılır (servis yeniden başlatır). */
+    public interface Dinleyici {
+        void kapandi(int kod);
+    }
+
+    public static volatile Dinleyici dinleyici;
+
+    private Xray() {
+    }
+
+    // ------------------------------------------------------------ ikili dosya
+
+    public static File ikili(Context c) {
+        return new File(c.getApplicationInfo().nativeLibraryDir, "libxray.so");
+    }
+
+    public static boolean ikiliVar(Context c) {
+        File f = ikili(c);
+        return f.exists();
+    }
+
+    private static File yapDir(Context c) {
+        File d = new File(c.getFilesDir(), "xray");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    // ------------------------------------------------------------ komut çalıştırma (kısa)
+
+    /** xray'i kısa bir komutla çalıştırıp çıktısını döndürür (ör. "version", "x25519"). */
+    private static String komut(Context c, int zamanAsimiMs, String... args) {
+        Process p = null;
+        try {
+            List<String> komut = new ArrayList<>();
+            komut.add(ikili(c).getAbsolutePath());
+            Collections.addAll(komut, args);
+            ProcessBuilder pb = new ProcessBuilder(komut);
+            pb.redirectErrorStream(true);
+            pb.directory(yapDir(c));
+            pb.environment().put("XRAY_LOCATION_ASSET", yapDir(c).getAbsolutePath());
+            p = pb.start();
+            final Process fp = p;
+            final StringBuilder sb = new StringBuilder();
+            Thread oku = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try (InputStream in = fp.getInputStream()) {
+                        byte[] b = new byte[4096];
+                        int r;
+                        while ((r = in.read(b)) > 0) sb.append(new String(b, 0, r, StandardCharsets.UTF_8));
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, "us-xray-komut");
+            oku.setDaemon(true);
+            oku.start();
+            boolean bitti = p.waitFor(zamanAsimiMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (!bitti) {
+                p.destroyForcibly();
+                return "";
+            }
+            oku.join(800);
+            return sb.toString();
+        } catch (Throwable e) {
+            sonHata = e.getClass().getSimpleName() + ": " + e.getMessage();
+            return "";
+        } finally {
+            if (p != null) try {
+                p.destroy();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** "Xray 26.12.22 (Xray, Penetrates Everything.) ..." satırından sürüm. */
+    public static String surum(Context c) {
+        String s = komut(c, 6000, "version");
+        for (String satir : s.split("\n")) {
+            String t = satir.trim();
+            if (t.startsWith("Xray ")) {
+                String[] p = t.split("\\s+");
+                if (p.length >= 2) return p[1];
+            }
+        }
+        return "";
+    }
+
+    /**
+     * xray x25519 → [özel, açık] (base64url, 43 karakter).
+     * Çıktı biçimi: "PrivateKey: ..." / "PublicKey: ..." (eski sürümlerde "Password: ...").
+     */
+    public static String[] anahtarUret(Context c) {
+        return anahtarAyristir(komut(c, 8000, "x25519"));
+    }
+
+    /** "xray x25519" çıktısını ayrıştırır: hem yeni ("PrivateKey/PublicKey") hem eski ("Password") biçim. */
+    public static String[] anahtarAyristir(String s) {
+        if (s == null) return null;
+        String ozel = null, acik = null;
+        for (String satir : s.split("\n")) {
+            String t = satir.trim();
+            int i = t.indexOf(':');
+            if (i <= 0) continue;
+            String ad = t.substring(0, i).trim().toLowerCase();
+            String deger = t.substring(i + 1).trim();
+            if (deger.isEmpty()) continue;
+            if (ad.contains("private")) ozel = deger;
+            else if (ad.contains("public") || ad.contains("password")) acik = deger;
+        }
+        if (ozel == null || acik == null) return null;
+        return new String[]{ozel, acik};
+    }
+
+    // ------------------------------------------------------------ yapılandırma
+
+    public static String yapilandirma(Depo.Profil p) {
+        String dest = p.dest == null ? "" : p.dest.trim();
+        if (dest.endsWith(":443")) dest = dest.substring(0, dest.length() - 4);
+        return "{\n"
+                + "  \"log\": {\"loglevel\": \"warning\"},\n"
+                + "  \"inbounds\": [{\n"
+                + "    \"tag\": \"giris\",\n"
+                + "    \"listen\": \"0.0.0.0\",\n"
+                + "    \"port\": " + p.port + ",\n"
+                + "    \"protocol\": \"vless\",\n"
+                + "    \"settings\": {\n"
+                + "      \"clients\": [{\"id\": \"" + p.uuid + "\", \"flow\": \"" + p.akis
+                + "\", \"email\": \"us\"}],\n"
+                + "      \"decryption\": \"none\"\n"
+                + "    },\n"
+                + "    \"streamSettings\": {\n"
+                + "      \"network\": \"raw\",\n"
+                + "      \"security\": \"reality\",\n"
+                + "      \"realitySettings\": {\n"
+                + "        \"show\": false,\n"
+                + "        \"target\": \"" + dest + ":443\",\n"
+                + "        \"xver\": 0,\n"
+                + "        \"serverNames\": [\"" + dest + "\"],\n"
+                + "        \"privateKey\": \"" + p.ozel + "\",\n"
+                + "        \"shortIds\": [\"" + p.sid + "\"]\n"
+                + "      }\n"
+                + "    },\n"
+                + "    \"sniffing\": {\"enabled\": true, \"destOverride\": [\"http\", \"tls\", \"quic\"],"
+                + " \"routeOnly\": true}\n"
+                + "  }],\n"
+                + "  \"outbounds\": [\n"
+                + "    {\"tag\": \"dogrudan\", \"protocol\": \"freedom\","
+                + " \"settings\": {\"domainStrategy\": \"UseIP\"}},\n"
+                + "    {\"tag\": \"engel\", \"protocol\": \"blackhole\"}\n"
+                + "  ],\n"
+                + "  \"routing\": {\n"
+                + "    \"domainStrategy\": \"AsIs\",\n"
+                + "    \"rules\": [\n"
+                + "      {\"type\": \"field\", \"outboundTag\": \"engel\", \"ip\": [\n"
+                + "        \"0.0.0.0/8\", \"10.0.0.0/8\", \"100.64.0.0/10\", \"127.0.0.0/8\",\n"
+                + "        \"169.254.0.0/16\", \"172.16.0.0/12\", \"192.168.0.0/16\",\n"
+                + "        \"::1/128\", \"fc00::/7\", \"fe80::/10\"]}\n"
+                + "    ]\n"
+                + "  }\n"
+                + "}\n";
+    }
+
+    // ------------------------------------------------------------ süreç
+
+    public static boolean basla(Context c, Depo.Profil p) {
+        synchronized (KILIT) {
+            if (calisiyor) return true;
+            sonHata = "";
+            if (!ikiliVar(c)) {
+                sonHata = "Xray ikilisi yok: " + ikili(c).getAbsolutePath();
+                return false;
+            }
+            if (p == null || !p.hazir()) {
+                sonHata = "Profil eksik: anahtar üret";
+                return false;
+            }
+            try {
+                File dir = yapDir(c);
+                File cfg = new File(dir, "config.json");
+                byte[] veri = yapilandirma(p).getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream out = new FileOutputStream(cfg)) {
+                    out.write(veri);
+                }
+                List<String> komut = new ArrayList<>();
+                komut.add(ikili(c).getAbsolutePath());
+                komut.add("run");
+                komut.add("-c");
+                komut.add(cfg.getAbsolutePath());
+                ProcessBuilder pb = new ProcessBuilder(komut);
+                pb.redirectErrorStream(true);
+                pb.directory(dir);
+                pb.environment().put("XRAY_LOCATION_ASSET", dir.getAbsolutePath());
+                final Process pr = pb.start();
+                proc = pr;
+                aktifPort = p.port;
+                calisiyor = true;
+                sonCikisKodu = 0;
+                ekle("— başlatıldı · port " + p.port + " · hedef " + p.dest + " —");
+                okuyucu = new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try (BufferedReader br = new BufferedReader(
+                                new InputStreamReader(pr.getInputStream(), StandardCharsets.UTF_8))) {
+                            String satir;
+                            while ((satir = br.readLine()) != null) ekle(satir);
+                        } catch (Throwable ignored) {
+                        } finally {
+                            int kod = 0;
+                            try {
+                                kod = pr.waitFor();
+                            } catch (Throwable ignored) {
+                            }
+                            boolean bizim;
+                            synchronized (KILIT) {
+                                bizim = proc == pr;
+                                if (bizim) {
+                                    calisiyor = false;
+                                    sonCikisZaman = System.currentTimeMillis();
+                                    sonCikisKodu = kod;
+                                    ekle("— süreç kapandı (kod " + kod + ") —");
+                                }
+                            }
+                            if (bizim) {
+                                Dinleyici d = dinleyici;
+                                if (d != null) {
+                                    try {
+                                        d.kapandi(kod);
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }, "us-xray-oku");
+                okuyucu.setDaemon(true);
+                okuyucu.start();
+                return true;
+            } catch (Throwable e) {
+                sonHata = e.getClass().getSimpleName() + ": " + e.getMessage();
+                calisiyor = false;
+                return false;
+            }
+        }
+    }
+
+    public static void durdur() {
+        Process pr;
+        synchronized (KILIT) {
+            pr = proc;
+            proc = null;
+            calisiyor = false;
+        }
+        if (pr != null) {
+            try {
+                pr.destroy();
+                if (!pr.waitFor(1500, java.util.concurrent.TimeUnit.MILLISECONDS)) pr.destroyForcibly();
+            } catch (Throwable ignored) {
+                try {
+                    pr.destroyForcibly();
+                } catch (Throwable ignored2) {
+                }
+            }
+        }
+    }
+
+    public static boolean calisiyor() {
+        return calisiyor;
+    }
+
+    public static long sonCikisZaman() {
+        return sonCikisZaman;
+    }
+
+    public static int sonCikisKodu() {
+        return sonCikisKodu;
+    }
+
+    public static String sonHata() {
+        return sonHata;
+    }
+
+    public static void sonHata(String s) {
+        sonHata = s == null ? "" : s;
+    }
+
+    public static int aktifPort() {
+        return aktifPort;
+    }
+
+    /** 127.0.0.1:port dinleniyor mu (sürecin gerçekten ayakta olduğunu doğrulamak için). */
+    public static boolean dinliyorMu(int port) {
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress("127.0.0.1", port), 400);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------ günlük
+
+    private static void ekle(String satir) {
+        synchronized (GUNLUK) {
+            GUNLUK.add(satir == null ? "" : satir);
+            while (GUNLUK.size() > GUNLUK_SINIR) GUNLUK.removeFirst();
+        }
+    }
+
+    public static List<String> gunluk() {
+        synchronized (GUNLUK) {
+            return new ArrayList<>(GUNLUK);
+        }
+    }
+
+    public static void gunlukTemizle() {
+        synchronized (GUNLUK) {
+            GUNLUK.clear();
+        }
+    }
+}

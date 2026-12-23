@@ -1,0 +1,6 @@
+yap/
+keys/
+vendor/
+*.apk
+*.idsig
+simge-onizleme.png

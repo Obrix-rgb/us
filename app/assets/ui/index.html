@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Üs</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="kok">
+
+  <header class="ust">
+    <div class="logo">ÜS</div>
+    <div class="ust-orta">
+      <div class="ust-ad">Üs</div>
+      <div class="ust-alt" id="ust-alt">telefonun sunucu · VLESS-REALITY</div>
+    </div>
+    <div class="rozet kapali" id="rozet">kapalı</div>
+  </header>
+
+  <main id="icerik">
+
+    <!-- ================= durum ================= -->
+    <section class="kart">
+      <button id="btn-calisma" class="buyuk">Başlat</button>
+      <div class="durum" id="durum-metin">Kapalı</div>
+      <div class="cip-satir">
+        <span class="cip" id="cip-port">port —</span>
+        <span class="cip" id="cip-ag">ağ —</span>
+        <span class="cip" id="cip-xray">xray —</span>
+      </div>
+      <div class="ince" id="durum-alt"></div>
+    </section>
+
+    <!-- ================= bağlantı ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Bağlantı</div>
+      <div class="qr-kutu" id="qr-kutu">
+        <canvas id="qr" width="720" height="720"></canvas>
+      </div>
+      <div id="qr-bos" class="ince gizli">Dış adres girilmeden QR üretilemez. Aşağıya ev ağının
+        adresini (ör. <code>ev.duckdns.org</code>) yaz ya da aynı Wi-Fi'deyken yerel IP'yi kullan.</div>
+      <div class="alan-baslik">Link (v2rayNG / Hiddify QR'ı okutabilir)</div>
+      <div class="kod-kutu" id="link-metin">—</div>
+      <div class="dugme-satir">
+        <button class="kucuk" id="btn-link-kopya">Linki kopyala</button>
+        <button class="kucuk" id="btn-qr-yerel">Yerel IP ile QR</button>
+      </div>
+      <div class="alan-baslik">Eşleştirme kodu</div>
+      <div class="kod-kutu kucuk-kod" id="kod-metin">—</div>
+      <div class="dugme-satir">
+        <button class="kucuk" id="btn-kod-kopya">Kodu kopyala</button>
+      </div>
+      <div class="ince">Kod özel anahtar içermez; bir başka cihaza "istemci kaydı" olarak eklenebilir.
+        Bağlanmak için v2rayNG → + → QR okut.</div>
+    </section>
+
+    <!-- ================= sunucu ayarları ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Sunucu</div>
+      <label class="etiket" for="g-ad">Ad</label>
+      <input class="girdi" id="g-ad" type="text" autocomplete="off" spellcheck="false">
+      <label class="etiket" for="g-port">Port (1024–65535)</label>
+      <input class="girdi" id="g-port" type="number" inputmode="numeric" min="1024" max="65535">
+      <label class="etiket" for="g-dest">Hedef site (SNI)</label>
+      <input class="girdi" id="g-dest" type="text" autocomplete="off" spellcheck="false" placeholder="www.turkiye.gov.tr">
+      <div class="cip-satir" id="dest-oneriler">
+        <button class="cip dugme-cip" data-dest="www.turkiye.gov.tr">turkiye.gov.tr</button>
+        <button class="cip dugme-cip" data-dest="www.microsoft.com">microsoft.com</button>
+        <button class="cip dugme-cip" data-dest="www.google.com">google.com</button>
+        <button class="cip dugme-cip" data-dest="www.youtube.com">youtube.com</button>
+        <button class="cip dugme-cip" data-dest="www.apple.com">apple.com</button>
+      </div>
+      <label class="etiket" for="g-dis">Dış adres (ddns / tünel — boş olabilir)</label>
+      <input class="girdi" id="g-dis" type="text" autocomplete="off" spellcheck="false" placeholder="ev.duckdns.org">
+      <div class="dugme-satir">
+        <button class="kucuk birincil" id="btn-kaydet">Kaydet</button>
+        <button class="kucuk" id="btn-dis-ip">Dış IP'yi bul</button>
+      </div>
+      <div class="ince" id="ip-bilgi"></div>
+    </section>
+
+    <!-- ================= anahtarlar ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Anahtarlar</div>
+      <div class="anahtar-satir"><span>UUID</span><code id="a-uuid">—</code></div>
+      <div class="anahtar-satir"><span>Açık anahtar</span><code id="a-acik">—</code></div>
+      <div class="anahtar-satir"><span>Short ID</span><code id="a-sid">—</code></div>
+      <div class="dugme-satir">
+        <button class="kucuk" id="btn-acik-kopya">Açık anahtarı kopyala</button>
+        <button class="kucuk tehlike" id="btn-yenile">Anahtarları yenile</button>
+      </div>
+      <div class="ince">Anahtar yenilenirse eski link/QR ile bağlanan istemciler kesilir.
+        Özel anahtar cihazdan hiç ayrılmaz.</div>
+    </section>
+
+    <!-- ================= profiller ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Profiller</div>
+      <div id="profil-liste" class="liste"></div>
+      <div class="dugme-satir">
+        <button class="kucuk" id="btn-profil-ekle">＋ Yeni sunucu</button>
+      </div>
+      <div class="alan-baslik">Kod'dan profili içe al</div>
+      <div class="dugme-satir">
+        <input class="girdi esnek" id="g-kod" type="text" autocomplete="off" spellcheck="false" placeholder="USN1|...">
+        <button class="kucuk" id="btn-kod-al">İçe al</button>
+      </div>
+    </section>
+
+    <!-- ================= ayarlar ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Ayarlar</div>
+      <label class="onay">
+        <input type="checkbox" id="k-sadece-wifi">
+        <span>Yalnız Wi-Fi'de çalış (mobil veride durur)</span>
+      </label>
+      <label class="onay">
+        <input type="checkbox" id="k-oto-basla">
+        <span>Telefon açılınca kendiliğinden başlat</span>
+      </label>
+      <div class="ince">Pil tasarrufu sunucuyu öldürebilir: Ayarlar → Uygulamalar → Üs → Pil →
+        <b>Kısıtlamasız</b> seç.</div>
+    </section>
+
+    <!-- ================= günlük ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Günlük</div>
+      <pre id="gunluk" class="gunluk">—</pre>
+      <div class="dugme-satir">
+        <button class="kucuk" id="btn-gunluk-temizle">Günlüğü temizle</button>
+      </div>
+    </section>
+
+    <!-- ================= sürüm ================= -->
+    <section class="kart">
+      <div class="kart-baslik">Sürüm</div>
+      <div class="ince" id="surum-bilgi">—</div>
+      <div class="dugme-satir">
+        <button class="kucuk" id="btn-guncelleme">Güncellemeyi denetle</button>
+      </div>
+    </section>
+
+    <div class="alt-bosluk"></div>
+  </main>
+
+  <!-- ================= toast ================= -->
+  <div id="toast" class="toast gizli"></div>
+
+  <!-- ================= güncelleme katmanı ================= -->
+  <div id="guncelleme-katman" class="kaplama gizli">
+    <div class="gunc-kutu">
+      <div class="gunc-baslik">GÜNCELLEME GEREKLİ</div>
+      <div id="gunc-notlar" class="gunc-notlar"></div>
+      <div id="gunc-durum" class="gunc-durum"></div>
+      <button id="gunc-indir" class="buyuk">İndir ve kur</button>
+      <button id="gunc-sayfa" class="kucuk">Tarayıcıda aç</button>
+      <button id="gunc-tekrar" class="kucuk">Tekrar dene</button>
+    </div>
+  </div>
+
+  <!-- ================= ilk kılavuz ================= -->
+  <div id="kilavuz" class="kaplama gizli">
+    <div class="kilavuz-kutu">
+      <div class="kilavuz-baslik">Nasıl kullanılır?</div>
+      <ol class="kilavuz-liste">
+        <li>Bu telefonu şarjda, <b>ev Wi-Fi'sine bağlı</b> bırak.</li>
+        <li>Buradaki QR'ı istemci telefondaki <b>v2rayNG</b> (veya Hiddify) uygulamasında
+          "+" → <b>QR kodu tara</b> ile okut.</li>
+        <li>İstemcide bağlan; tüm uygulamalar bu telefondan çıkar.</li>
+      </ol>
+      <div class="ince">Okul/başka ağdan erişmek için bu telefonun dışarıdan bulunabilir bir adresi
+        olmalı: modemde port yönlendirme (8443 → bu telefon) + ddns, ya da bir tünel.
+        Aynı Wi-Fi'deysen "Yerel IP ile QR" yeter.</div>
+      <button id="kilavuz-kapat" class="kucuk birincil">Anladım</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="qr-tablo.js"></script>
+<script src="qr.js"></script>
+<script src="uygulama.js"></script>
+</body>
+</html>
