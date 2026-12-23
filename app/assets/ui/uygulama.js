@@ -160,6 +160,12 @@
       $('#link-metin').textContent = '— (dış adres gerekli)';
     }
     $('#kod-metin').textContent = S.kod || '—';
+    if (S.kod) {
+      $('#qr-kod-kutu').classList.remove('gizli');
+      qrCanvasCiz('#qr-kod', S.kod, 720);
+    } else {
+      $('#qr-kod-kutu').classList.add('gizli');
+    }
 
     $('#a-uuid').textContent = S.profil.uuid || '—';
     $('#a-acik').textContent = S.profil.acik || '—';

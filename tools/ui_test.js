@@ -254,6 +254,7 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(html.includes('id="baglananlar-liste"'), 'bağlananlar listesi var');
   ok(html.includes('id="btn-dis-ip-yaz"'), 'Dış IP\'yi adres yaz düğmesi var');
   ok(html.includes('id="btn-upnp"'), 'UPnP otomatik port yönlendirme düğmesi var');
+  ok(html.includes('id="qr-kod"') && html.includes('id="qr-kod-kutu"'), 'USN1 kodu için ikinci QR tuvali var');
   ok(html.includes('android') === false, 'html android referansı yok');
 
   ok(getir('#istemci-liste').innerHTML.indexOf('ev.duckdns.org') >= 0, 'istemci listesi çizildi');

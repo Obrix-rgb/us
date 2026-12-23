@@ -314,7 +314,12 @@ public final class Xray {
                 pb.redirectErrorStream(true);
                 pb.directory(dir);
                 pb.environment().put("XRAY_LOCATION_ASSET", dir.getAbsolutePath());
-                if (tunFd >= 0) pb.environment().put("xray.tun.fd", String.valueOf(tunFd));
+                if (tunFd >= 0) {
+                    pb.environment().put("xray.tun.fd", String.valueOf(tunFd));
+                    // Android fork sonrası 4 ve üstündeki fd'leri kapatır; TUN'u 0 (stdin) üzerinden
+                    // devretmek için stdin'i "devral" (inherit) yapıyoruz.
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                }
                 final Process pr = pb.start();
                 proc = pr;
                 aktifPort = port;

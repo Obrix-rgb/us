@@ -77,6 +77,30 @@ public final class TestUs2 {
         ok("11111111-2222-3333-4444-555555555555".equals(ic.uuid), "istemci kaydında uuid");
         ok("ACIKANAHTAR".equals(ic.acik), "istemci kaydında açık anahtar");
 
+        System.out.println("— vless:// linki (istemci ekleme)");
+        String link = "vless://11111111-2222-3333-4444-555555555555@ev.duckdns.org:8443?type=tcp"
+                + "&encryption=none&security=reality&pbk=ACIKANAHTAR&fp=chrome&sni=www.turkiye.gov.tr"
+                + "&sid=a1b2c3d4&spx=%2F&flow=xtls-rprx-vision#Ev%20Sunucu";
+        Map<String, Object> vl = Istemciler.vlessCoz(link);
+        ok(Json.alBool(vl, "ok", false), "vless linki çözüldü");
+        Istemciler.Istemci vi = (Istemciler.Istemci) vl.get("istemci");
+        ok("ev.duckdns.org".equals(vi.adres), "link host → adres");
+        ok(vi.port == 8443, "link port");
+        ok("11111111-2222-3333-4444-555555555555".equals(vi.uuid), "link uuid");
+        ok("ACIKANAHTAR".equals(vi.acik), "link pbk → açık anahtar");
+        ok("a1b2c3d4".equals(vi.sid), "link sid");
+        ok("www.turkiye.gov.tr".equals(vi.dest), "link sni → dest");
+        ok("xtls-rprx-vision".equals(vi.akis), "link flow");
+        ok("chrome".equals(vi.fp), "link fp");
+        ok("Ev Sunucu".equals(vi.ad), "link #ad (URL kodlu) → ad");
+        Map<String, Object> v6 = Istemciler.vlessCoz(
+                "vless://11111111-2222-3333-4444-555555555555@[2001:db8::1]:8443?security=reality&pbk=ACIK&sid=a1#x");
+        ok(Json.alBool(v6, "ok", false) && "2001:db8::1".equals(((Istemciler.Istemci) v6.get("istemci")).adres),
+                "IPv6 linki");
+        Map<String, Object> kotu = Istemciler.vlessCoz("vless://u@h:443?security=tls#x");
+        ok(!Json.alBool(kotu, "ok", true), "REALITY olmayan link reddedildi");
+        ok(!Json.alBool(Istemciler.vlessCoz("http://x"), "ok", true), "vless olmayan reddedildi");
+
         System.out.println("— erişim kaydı ayrıştırma");
         File f = File.createTempFile("us-access", ".log");
         try (FileWriter w = new FileWriter(f)) {

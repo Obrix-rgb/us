@@ -209,10 +209,11 @@ public final class VpnServisi extends VpnService {
             return;
         }
         try {
-            FileDescriptor fdo = pfd.getFileDescriptor();
-            // Alt süreç fd'yi miras alabilsin diye FD_CLOEXEC bayrağını kapat
-            Os.fcntlInt(fdo, OsConstants.F_SETFD, 0);
-            tunFd = pfd.detachFd();
+            // ÖNEMLİ: Android'in ProcessImpl'i fork sonrası 4 ve üstündeki TÜM fd'leri kapatır
+            // (closeDescriptors). Bu yüzden TUN'u 0 (stdin) üzerine kopyalıyoruz: 0,1,2 korunur
+            // ve ProcessBuilder.Redirect.INHERIT ile alt sürece devredilir.
+            Os.dup2(pfd.getFileDescriptor(), 0);
+            tunFd = 0;
         } catch (Throwable e) {
             durum = "hata";
             mesaj = "TUN fd alınamadı: " + e.getMessage();
@@ -244,13 +245,27 @@ public final class VpnServisi extends VpnService {
             }
             if (ayakta && !Xray.calisiyor()) {
                 durum = "hata";
-                mesaj = "Bağlantı kapandı (kod " + Xray.sonCikisKodu() + ")";
+                mesaj = "Bağlantı kapandı (kod " + Xray.sonCikisKodu() + ")" + sonNg(Xray.gunluk());
                 bildir();
                 closeTun();
                 stopSelf();
                 return;
             }
         }
+    }
+
+    /** Günlükteki son anlamlı satırı " · ..." olarak ekler (hata teşhisi için). */
+    private static String sonNg(java.util.List<String> gunluk) {
+        if (gunluk == null) return "";
+        for (int k = gunluk.size() - 1; k >= 0; k--) {
+            String t = gunluk.get(k);
+            if (t == null) continue;
+            String x = t.trim();
+            if (x.isEmpty() || x.startsWith("—")) continue;
+            if (x.length() > 160) x = x.substring(0, 160);
+            return " · " + x;
+        }
+        return "";
     }
 
     private void kes() {
@@ -270,8 +285,8 @@ public final class VpnServisi extends VpnService {
     private void closeTun() {
         if (tunFd >= 0) {
             try {
-                ParcelFileDescriptor k = ParcelFileDescriptor.fromFd(tunFd);
-                k.close();
+                // fd 0 artık TUN'un kopyası: kapat (stdin'i boş bırakır, zararsız)
+                ParcelFileDescriptor.adoptFd(tunFd).close();
             } catch (Throwable ignored) {
             }
             tunFd = -1;

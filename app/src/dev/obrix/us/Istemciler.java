@@ -185,6 +185,92 @@ public final class Istemciler {
         return l.isEmpty() ? null : l.get(0);
     }
 
+    /**
+     * vless://uuid@host:port?security=reality&pbk=...&sid=...&sni=...&fp=chrome
+     * &flow=xtls-rprx-vision#ad  → Istemci (yalnız REALITY + tcp/raw desteklenir).
+     */
+    public static Map<String, Object> vlessCoz(String link) {
+        if (link == null) return Sonuc.hata("Link boş");
+        String s = link.trim();
+        if (!s.startsWith("vless://")) return Sonuc.hata("vless:// ile başlamıyor");
+        s = s.substring(8);
+        String ad = "";
+        int h = s.indexOf('#');
+        if (h >= 0) {
+            ad = yuzdeCoz(s.substring(h + 1));
+            s = s.substring(0, h);
+        }
+        String sorgu = "";
+        int q = s.indexOf('?');
+        if (q >= 0) {
+            sorgu = s.substring(q + 1);
+            s = s.substring(0, q);
+        }
+        int at = s.indexOf('@');
+        if (at <= 0) return Sonuc.hata("Linkte uuid@adres yok");
+        String uuid = s.substring(0, at);
+        String hp = s.substring(at + 1);
+        String host = hp;
+        int port = 443;
+        if (hp.startsWith("[")) {
+            int k = hp.indexOf(']');
+            if (k > 0) {
+                host = hp.substring(1, k);
+                if (hp.length() > k + 2 && hp.charAt(k + 1) == ':') port = sayi(hp.substring(k + 2), 443);
+            }
+        } else {
+            int iki = hp.lastIndexOf(':');
+            if (iki > 0) {
+                host = hp.substring(0, iki);
+                port = sayi(hp.substring(iki + 1), 443);
+            }
+        }
+        Map<String, String> p = new LinkedHashMap<>();
+        for (String c : sorgu.split("&")) {
+            int e = c.indexOf('=');
+            if (e <= 0) continue;
+            p.put(c.substring(0, e).toLowerCase(), yuzdeCoz(c.substring(e + 1)));
+        }
+        String guv = p.containsKey("security") ? p.get("security") : "none";
+        if (!"reality".equalsIgnoreCase(guv)) {
+            return Sonuc.hata("Yalnız REALITY linkleri destekleniyor (bu: " + guv + ")");
+        }
+        String pbk = p.containsKey("pbk") ? p.get("pbk") : "";
+        if (pbk.isEmpty()) return Sonuc.hata("Linkte pbk (açık anahtar) yok");
+        Istemci i = new Istemci();
+        i.id = Depo.rastgeleHex(4);
+        i.ad = ad.isEmpty() ? "Sunucu" : ad;
+        i.adres = host;
+        i.port = port;
+        i.dest = p.containsKey("sni") ? p.get("sni") : "";
+        i.uuid = uuid;
+        i.acik = pbk;
+        i.sid = p.containsKey("sid") ? p.get("sid") : "";
+        i.fp = p.containsKey("fp") ? p.get("fp") : "chrome";
+        i.akis = p.containsKey("flow") ? p.get("flow") : "xtls-rprx-vision";
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("ok", true);
+        m.put("istemci", i);
+        return m;
+    }
+
+    private static int sayi(String s, int varsayilan) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Throwable e) {
+            return varsayilan;
+        }
+    }
+
+    private static String yuzdeCoz(String s) {
+        if (s == null) return "";
+        try {
+            return java.net.URLDecoder.decode(s.replace("+", "%2B"), "UTF-8");
+        } catch (Throwable e) {
+            return s;
+        }
+    }
+
     /** USN1|... kodundan istemci kaydı üretir (kaydetmez). */
     public static Map<String, Object> koddanUret(String kod) {
         Map<String, Object> c = Depo.koduCoz(kod);

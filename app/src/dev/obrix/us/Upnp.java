@@ -47,22 +47,33 @@ public final class Upnp {
         List<String> sonuc = new ArrayList<>();
         String[] arama = {
                 "urn:schemas-upnp-org:device:InternetGatewayDevice:1",
-                "urn:schemas-upnp-org:device:InternetGatewayDevice:2"
+                "urn:schemas-upnp-org:device:InternetGatewayDevice:2",
+                "upnp:rootdevice",
+                "ssdp:all"
         };
         for (String st : arama) {
             DatagramSocket s = null;
             try {
                 s = new DatagramSocket();
-                s.setSoTimeout(1500);
+                s.setSoTimeout(1200);
                 s.setBroadcast(true);
+                s.setReuseAddress(true);
                 String mesaj = "M-SEARCH * HTTP/1.1\r\n"
                         + "HOST: " + SSDP_ADRES + ":" + SSDP_PORT + "\r\n"
                         + "MAN: \"ssdp:discover\"\r\n"
                         + "MX: 2\r\n"
                         + "ST: " + st + "\r\n\r\n";
                 byte[] b = mesaj.getBytes("UTF-8");
-                s.send(new DatagramPacket(b, b.length, InetAddress.getByName(SSDP_ADRES), SSDP_PORT));
-                long bitis = System.currentTimeMillis() + 2500;
+                InetAddress hedef = InetAddress.getByName(SSDP_ADRES);
+                // iki kez gönder (UDP kaybına karşı)
+                for (int t = 0; t < 2; t++) {
+                    s.send(new DatagramPacket(b, b.length, hedef, SSDP_PORT));
+                    try {
+                        Thread.sleep(120);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                long bitis = System.currentTimeMillis() + 2200;
                 while (System.currentTimeMillis() < bitis) {
                     byte[] buf = new byte[2048];
                     DatagramPacket p = new DatagramPacket(buf, buf.length);
@@ -202,7 +213,30 @@ public final class Upnp {
         if (icIp == null || icIp.isEmpty()) return Sonuc.hata("Yerel IP bulunamadı (Wi-Fi bağlı mı?)");
         List<String> konumlar = ssdpBul();
         if (konumlar.isEmpty()) {
-            return Sonuc.hata("Ağda UPnP (IGD) cihazı bulunamadı — modemin UPnP'si kapalı olabilir");
+            // SSDP cevap vermedi: modemin adresine doğrudan sormayı dene
+            String gw = Ag.gatewayIp();
+            if (!gw.isEmpty()) {
+                String[] adaylar = {
+                        "http://" + gw + ":5000/rootDesc.xml",
+                        "http://" + gw + ":49000/rootDesc.xml",
+                        "http://" + gw + ":8080/rootDesc.xml",
+                        "http://" + gw + "/rootDesc.xml",
+                        "http://" + gw + ":5000/IGD.xml",
+                        "http://" + gw + "/upnp/description.xml"
+                };
+                for (String u : adaylar) {
+                    String x = httpMetin(u, null, null, 1500);
+                    if (x != null && (x.contains("WANIPConnection") || x.contains("WANPPPConnection"))) {
+                        konumlar.add(u);
+                        break;
+                    }
+                }
+            }
+        }
+        if (konumlar.isEmpty()) {
+            String gw = Ag.gatewayIp();
+            return Sonuc.hata("Ağda UPnP (IGD) cihazı bulunamadı — modemin UPnP'si kapalı olabilir"
+                    + (gw.isEmpty() ? "" : " (modem: " + gw + ")"));
         }
         String sonHata = "UPnP servisi bulunamadı";
         for (String loc : konumlar) {

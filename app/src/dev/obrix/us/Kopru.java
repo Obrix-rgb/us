@@ -367,20 +367,29 @@ public final class Kopru {
     // ------------------------------------------------------------ istemci modu
 
     private Map<String, Object> istemciEkle(String kod) {
-        Map<String, Object> c = Depo.koduCoz(kod);
-        if (!Json.alBool(c, "ok", false)) return c;
-        Istemciler.Istemci i = new Istemciler.Istemci();
-        i.id = Depo.rastgeleHex(4);
-        i.ad = Json.al(c, "ad", "Sunucu");
-        i.port = (int) Json.alSayi(c, "port", 8443);
-        i.dest = Json.al(c, "dest", "www.turkiye.gov.tr");
-        i.uuid = Json.al(c, "uuid", "");
-        i.acik = Json.al(c, "acik", "");
-        i.sid = Json.al(c, "sid", "");
-        i.adres = Json.al(c, "disAdres", "");
-        i.yerel = Json.al(c, "yerelIp", "");
-        i.fp = Json.al(c, "fp", "chrome");
-        i.akis = Json.al(c, "akis", "xtls-rprx-vision");
+        Istemciler.Istemci i;
+        String duz = kod == null ? "" : kod.trim();
+        if (duz.startsWith("vless://")) {
+            // QR'dan vless linki okundu (sunucu sekmesindeki QR link kodlar)
+            Map<String, Object> v = Istemciler.vlessCoz(duz);
+            if (!Json.alBool(v, "ok", false)) return v;
+            i = (Istemciler.Istemci) v.get("istemci");
+        } else {
+            Map<String, Object> c = Depo.koduCoz(kod);
+            if (!Json.alBool(c, "ok", false)) return c;
+            i = new Istemciler.Istemci();
+            i.id = Depo.rastgeleHex(4);
+            i.ad = Json.al(c, "ad", "Sunucu");
+            i.port = (int) Json.alSayi(c, "port", 8443);
+            i.dest = Json.al(c, "dest", "www.turkiye.gov.tr");
+            i.uuid = Json.al(c, "uuid", "");
+            i.acik = Json.al(c, "acik", "");
+            i.sid = Json.al(c, "sid", "");
+            i.adres = Json.al(c, "disAdres", "");
+            i.yerel = Json.al(c, "yerelIp", "");
+            i.fp = Json.al(c, "fp", "chrome");
+            i.akis = Json.al(c, "akis", "xtls-rprx-vision");
+        }
         if (i.adres.isEmpty() && i.yerel.isEmpty()) {
             return Sonuc.hata("Kodda sunucu adresi yok (sunucu tarafında 'Dış adres' girilmemiş)");
         }

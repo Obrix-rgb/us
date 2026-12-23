@@ -184,6 +184,25 @@ public final class Ag {
         return "";
     }
 
+    /** Varsayılan ağ geçidi (modem IP'si) — UPnP yedek yolu için. */
+    public static String gatewayIp() {
+        try {
+            if (cm == null) return "";
+            Network n = cm.getActiveNetwork();
+            if (n == null) return "";
+            android.net.LinkProperties lp = cm.getLinkProperties(n);
+            if (lp == null) return "";
+            for (android.net.RouteInfo r : lp.getRoutes()) {
+                if (r.isDefaultRoute() && r.getGateway() != null
+                        && r.getGateway() instanceof Inet4Address) {
+                    return r.getGateway().getHostAddress();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
     /** Dışarıdan görünen IP (api.ipify.org). Yalnız bilgi amaçlı; tünel/port yönlendirme varsa işe yarar. */
     public static String disIp() {
         try {

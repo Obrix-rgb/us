@@ -11,6 +11,9 @@ dışarı çıkar.
 - **Bağlananlar**: sunucu tarafında Xray erişim kaydından okunan kaynak IP / saat / hedef listesi.
 - **UPnP ile otomatik port yönlendirme**: modem arayüzüne girmeden 8443/TCP kuralı ekler (modemde UPnP açıksa).
 - **Dış IP'yi adres yaz**: sabit IP varsa tek dokunuş (DDNS gerekmez).
+- **vless:// linki ve USN1 kodu**: istemci ikisini de kabul eder; sunucu tarafında ikisi için QR gösterilir.
+- **TUN fd geçişi**: Android fork sonrası ≥3 fd'leri kapattığı için TUN, stdin(0) üzerinden
+  (`ProcessBuilder.Redirect.INHERIT` + `xray.tun.fd=0`) Xray alt sürecine devredilir.
 - **Yalnız Wi-Fi**: mobil veriye geçince sunucuyu durdurur, Wi-Fi + internet gelene kadar bekler.
 - **Kendiliğinden toparlar**: bağlantı koparsa / süreç çökerse üstel geri çekilmeyle yeniden başlar.
 - **QR + eşleştirme kodu**: üretilen `vless://` linki QR olarak gösterilir (v2rayNG, Hiddify,
