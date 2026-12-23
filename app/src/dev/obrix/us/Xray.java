@@ -155,6 +155,11 @@ public final class Xray {
         return new File(yapDir(c), "access.log");
     }
 
+    /** İstemci (VPN) modu erişim kaydı: tun inbound'dan geçen her bağlantı. */
+    public static File erisimDosyasiIstek(Context c) {
+        return new File(yapDir(c), "access-istemci.log");
+    }
+
     public static String yapilandirma(Depo.Profil p) {
         return yapilandirma(p, "");
     }
@@ -216,13 +221,20 @@ public final class Xray {
      * Bu yapılandırmada "inbounds[0].settings.name" Android'de önemsizdir (fd kullanılır).
      */
     public static String istemciYapilandirma(Istemciler.Istemci i, String host) {
+        return istemciYapilandirma(i, host, "");
+    }
+
+    public static String istemciYapilandirma(Istemciler.Istemci i, String host, String erisimYolu) {
         String h = host == null ? "" : host.trim();
         String dest = i.dest == null ? "" : i.dest.trim();
         if (dest.endsWith(":443")) dest = dest.substring(0, dest.length() - 4);
         String fp = (i.fp == null || i.fp.isEmpty()) ? "chrome" : i.fp;
         String akis = (i.akis == null || i.akis.isEmpty()) ? "xtls-rprx-vision" : i.akis;
+        String log = erisimYolu == null || erisimYolu.isEmpty()
+                ? "{\"loglevel\": \"warning\"}"
+                : "{\"loglevel\": \"warning\", \"access\": \"" + erisimYolu + "\"}";
         return "{\n"
-                + "  \"log\": {\"loglevel\": \"warning\"},\n"
+                + "  \"log\": " + log + ",\n"
                 + "  \"inbounds\": [{\n"
                 + "    \"tag\": \"tun\",\n"
                 + "    \"port\": 0,\n"
@@ -282,7 +294,11 @@ public final class Xray {
     /** İstemci (VPN) sürecini verilen TUN fd'siyle başlatır. */
     public static boolean baslaTun(Context c, Istemciler.Istemci i, String host, int tunFd) {
         try {
-            String cfg = istemciYapilandirma(i, host);
+            File erisim = erisimDosyasiIstek(c);
+            if (erisim.exists() && erisim.length() > 512 * 1024 && !erisim.delete()) {
+                erisim.deleteOnExit();
+            }
+            String cfg = istemciYapilandirma(i, host, erisim.getAbsolutePath());
             return calistir(c, cfg, tunFd, "istemci · " + host + ":" + i.port, 0);
         } catch (Throwable e) {
             sonHata = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -428,6 +444,11 @@ public final class Xray {
     }
 
     // ------------------------------------------------------------ günlük
+
+    /** Dışarıdan günlük satırı ekle (servis katmanından teşhis notları). */
+    public static void not(String satir) {
+        ekle(satir);
+    }
 
     private static void ekle(String satir) {
         synchronized (GUNLUK) {

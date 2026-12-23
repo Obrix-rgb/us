@@ -39,7 +39,7 @@
     sadeceWifi: true, otoBasla: true, xraySurum: '', surum: '', surumKod: 0,
     ikiliVar: false, kilavuzGoruldu: true, gunluk: [], guncelleme: null,
     istemciler: [], istemciAktifId: '', vpnDurum: 'kapali', vpnMesaj: '',
-    vpnAdres: '', sonBaglantilar: [], qrBekliyor: false
+    vpnAdres: '', sonBaglantilar: [], istemciTrafik: [], qrBekliyor: false
   };
 
   // ------------------------------------------------------------------ yardımcı
@@ -200,21 +200,25 @@
 
     // ---- bağlananlar
     var bl = $('#baglananlar-liste');
-    if (bl) {
-      var bh = '';
-      var liste = S.sonBaglantilar || [];
-      for (var k = 0; k < liste.length; k++) {
-        var b = liste[k];
-        bh += '<div class="satir satir-bag">' +
-          '<span class="nokta' + (b.cevrimici ? ' canli' : '') + '"></span>' +
-          '<div class="satir-adi"><b>' + kacis(b.ip) + '</b>' +
-          '<div>' + kacis(b.sonZaman || '') + ' · ' + kacis(b.sayi) + ' bağlantı · ' +
-          kacis(b.hedef || '') + '</div></div>' +
-          '<span class="durum-etiket ' + (b.durum === 'accepted' ? 'kabul' : 'ret') + '">' +
-          kacis(b.durum) + '</span></div>';
-      }
-      bl.innerHTML = bh || '<div class="ince">Henüz bağlanan yok.</div>';
+    if (bl) bl.innerHTML = trafikHtml(S.sonBaglantilar, 'Henüz bağlanan yok.');
+    var it = $('#istemci-trafik');
+    if (it) it.innerHTML = trafikHtml(S.istemciTrafik, 'Henüz trafik yok.');
+  }
+
+  function trafikHtml(liste, bosYazi) {
+    var h = '';
+    liste = liste || [];
+    for (var k = 0; k < liste.length; k++) {
+      var b = liste[k];
+      h += '<div class="satir satir-bag">' +
+        '<span class="nokta' + (b.cevrimici ? ' canli' : '') + '"></span>' +
+        '<div class="satir-adi"><b>' + kacis(b.ip) + '</b>' +
+        '<div>' + kacis(b.sonZaman || '') + ' · ' + kacis(b.sayi) + ' bağlantı · ' +
+        kacis(b.hedef || '') + '</div></div>' +
+        '<span class="durum-etiket ' + (b.durum === 'accepted' ? 'kabul' : 'ret') + '">' +
+        kacis(b.durum) + '</span></div>';
     }
+    return h || '<div class="ince">' + kacis(bosYazi) + '</div>';
   }
 
   function cizIstemci() {
@@ -271,6 +275,7 @@
       S.istemciler = r.istemciler || []; S.istemciAktifId = r.istemciAktifId || '';
       S.vpnDurum = r.vpnDurum || 'kapali'; S.vpnMesaj = r.vpnMesaj || '';
       S.vpnAdres = r.vpnAdres || ''; S.sonBaglantilar = r.sonBaglantilar || [];
+      S.istemciTrafik = r.istemciTrafik || [];
       ciz();
       return r;
     });
@@ -477,6 +482,10 @@
           if (r && r.ok) { toast('Sunucu seçildi'); yukle(true); }
         });
       }
+    });
+
+    $('#btn-istemci-yenile').addEventListener('click', function () {
+      cagir('baglananlar').then(function () { yukle(true); toast('Yenilendi'); });
     });
 
     $('#btn-baglanan-yenile').addEventListener('click', function () {

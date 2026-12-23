@@ -123,9 +123,18 @@ public final class Baglantilar {
 
     /** Arayüze gönderilecek özet: [{ip, sayi, sonZaman, hedef, durum, cevrimici}] */
     public static List<Object> ozet(Context c) {
+        return ozetDosya(Xray.erisimDosyasi(c));
+    }
+
+    /** İstemci (VPN) modunun trafik özeti. */
+    public static List<Object> ozetIstek(Context c) {
+        return ozetDosya(Xray.erisimDosyasiIstek(c));
+    }
+
+    public static List<Object> ozetDosya(File dosya) {
         List<Object> l = new ArrayList<>();
         long simdi = System.currentTimeMillis();
-        for (Kayit k : oku(c, 40)) {
+        for (Kayit k : okuDosya(dosya, 40)) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("ip", k.ip);
             m.put("sayi", k.sayi);

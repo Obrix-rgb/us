@@ -9,6 +9,8 @@ dışarı çıkar.
   başka bir Üs sunucusuna gönderir; cihaz içi VpnService + gömülü Xray tun inbound).
 - **QR okuma**: istemci telefonda QR taranır (Camera2 + ZXing) ya da `USN1|...` kodu yapıştırılır.
 - **Bağlananlar**: sunucu tarafında Xray erişim kaydından okunan kaynak IP / saat / hedef listesi.
+- **İstemci teşhisi**: "Tünelden geçen trafik" listesi (istemcinin kendi erişim kaydı) + sunucuya
+  erişilemezse bağlanmadan önce anlaşılır hata (erik IP/dış adres/port yönlendirme ipucu).
 - **UPnP ile otomatik port yönlendirme**: modem arayüzüne girmeden 8443/TCP kuralı ekler (modemde UPnP açıksa).
 - **Dış IP'yi adres yaz**: sabit IP varsa tek dokunuş (DDNS gerekmez).
 - **vless:// linki ve USN1 kodu**: istemci ikisini de kabul eder; sunucu tarafında ikisi için QR gösterilir.

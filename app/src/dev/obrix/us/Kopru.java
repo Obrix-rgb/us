@@ -248,6 +248,7 @@ public final class Kopru {
         m.put("istemciler", il);
         m.put("istemciAktifId", aktifI == null ? "" : aktifI.id);
         m.put("sonBaglantilar", Baglantilar.ozet(ctx));
+        m.put("istemciTrafik", Baglantilar.ozetIstek(ctx));
         return m;
     }
 

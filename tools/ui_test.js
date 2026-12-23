@@ -131,6 +131,10 @@ function durumYaniti(ek) {
       { id: 'c1', ad: 'Ev', adres: 'ev.duckdns.org', yerel: '192.168.1.44', port: 8443, dest: 'www.turkiye.gov.tr' }
     ],
     istemciAktifId: 'c1',
+    istemciTrafik: [
+      { ip: '10.10.0.2', sayi: 5, sonZaman: '2026/12/23 22:06:10', hedef: 'tcp:www.google.com:443',
+        durum: 'accepted', email: '', cevrimici: true }
+    ],
     sonBaglantilar: [
       { ip: '192.168.1.77', sayi: 3, sonZaman: '2026/12/23 19:05:35', hedef: 'tcp:example.com:443',
         durum: 'accepted', email: 'us', cevrimli: true, cevrimici: true }
@@ -252,6 +256,7 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
   ok(html.includes('id="bolum-istemci"') && html.includes('id="btn-vpn"'), 'istemci bölümü + Bağlan düğmesi var');
   ok(html.includes('id="btn-qr-tara"') && html.includes('id="g-istemci-kod"'), 'QR tara + kod ekle alanları var');
   ok(html.includes('id="baglananlar-liste"'), 'bağlananlar listesi var');
+  ok(html.includes('id="istemci-trafik"'), 'istemci trafik listesi var');
   ok(html.includes('id="btn-dis-ip-yaz"'), 'Dış IP\'yi adres yaz düğmesi var');
   ok(html.includes('id="btn-upnp"'), 'UPnP otomatik port yönlendirme düğmesi var');
   ok(html.includes('id="qr-kod"') && html.includes('id="qr-kod-kutu"'), 'USN1 kodu için ikinci QR tuvali var');
@@ -259,6 +264,7 @@ function bekle(ms) { return new Promise((r) => setTimeout(r, ms || 5)); }
 
   ok(getir('#istemci-liste').innerHTML.indexOf('ev.duckdns.org') >= 0, 'istemci listesi çizildi');
   ok(getir('#baglananlar-liste').innerHTML.indexOf('192.168.1.77') >= 0, 'bağlananlar listesi çizildi');
+  ok(getir('#istemci-trafik').innerHTML.indexOf('www.google.com') >= 0, 'istemci trafik listesi çizildi');
   ok(getir('#baglananlar-liste').innerHTML.indexOf('nokta canli') >= 0, 'çevrimiçi noktası yeşil');
 
   getir('#mod-istemci').click();

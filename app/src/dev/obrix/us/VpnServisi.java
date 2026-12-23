@@ -107,10 +107,21 @@ public final class VpnServisi extends VpnService {
     private static String adresSec(Istemciler.Istemci i) {
         if (i.yerel != null && !i.yerel.isEmpty() && erisilebilir(i.yerel, i.port)) return i.yerel;
         if (i.adres != null && !i.adres.isEmpty() && erisilebilir(i.adres, i.port)) return i.adres;
-        // ulaşılamadı: yine de dış adres varsa onunla dene
-        if (i.adres != null && !i.adres.isEmpty()) return i.adres;
-        if (i.yerel != null && !i.yerel.isEmpty()) return i.yerel;
         return "";
+    }
+
+    /** Seçilecek adres yoksa kullanıcıya ne söyleneceğini kurar (teşhis). */
+    private static String erisilemezMesaji(Istemciler.Istemci i) {
+        StringBuilder sb = new StringBuilder("Sunucuya ulaşılamıyor");
+        if (i.yerel != null && !i.yerel.isEmpty()) {
+            sb.append(" · yerel ").append(i.yerel).append(":").append(i.port).append(" kapalı");
+        }
+        if (i.adres != null && !i.adres.isEmpty()) {
+            sb.append(" · dış ").append(i.adres).append(":").append(i.port).append(" kapalı");
+        }
+        sb.append(" — sunucu telefonda 'Başlat'a bastın mı? Dışarıdan bağlanıyorsan modemde ")
+          .append("port yönlendirme (TCP ").append(i.port).append(") yapılmalı.");
+        return sb.toString();
     }
 
     // ------------------------------------------------------------ yaşam döngüsü
@@ -169,10 +180,12 @@ public final class VpnServisi extends VpnService {
         kullanilanAdres = host;
         if (host.isEmpty()) {
             durum = "hata";
-            mesaj = "Sunucu adresi yok";
+            mesaj = erisilemezMesaji(i);
+            Xray.not("— istemci: " + mesaj + " —");
             bildir();
             return;
         }
+        Xray.not("— istemci: sunucu erişilebilir → " + host + ":" + i.port + " —");
 
         Builder b = new Builder();
         b.setSession("Üs");
