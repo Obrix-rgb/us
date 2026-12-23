@@ -142,6 +142,7 @@
     $('#cip-ag').textContent = S.agMetni || '—';
     $('#cip-xray').textContent = 'xray ' + (S.xraySurum || '—');
     $('#durum-alt').textContent = S.yerelIp ? ('Yerel IP: ' + S.yerelIp) : '';
+    if (S.dnsRapor) $('#dns-bilgi').textContent = S.dnsRapor;
 
     if (!odakta('#g-ad')) $('#g-ad').value = S.profil.ad || '';
     if (!odakta('#g-port')) $('#g-port').value = S.profil.port || '';
@@ -276,6 +277,7 @@
       S.vpnDurum = r.vpnDurum || 'kapali'; S.vpnMesaj = r.vpnMesaj || '';
       S.vpnAdres = r.vpnAdres || ''; S.sonBaglantilar = r.sonBaglantilar || [];
       S.istemciTrafik = r.istemciTrafik || [];
+      S.dnsRapor = r.dnsRapor || '';
       ciz();
       return r;
     });
@@ -368,6 +370,20 @@
         } else {
           $('#upnp-bilgi').textContent = (r && r.hata) || 'UPnP başarısız';
           toast((r && r.hata) || 'UPnP başarısız');
+        }
+      });
+    });
+
+    $('#btn-dns-test').addEventListener('click', function () {
+      $('#dns-bilgi').textContent = 'DNS deneniyor…';
+      cagir('dnsTest').then(function (r) {
+        if (r && r.ok) {
+          $('#dns-bilgi').textContent = r.rapor || 'Sonuç boş';
+          toast('DNS testi bitti');
+          yukle(true);
+        } else {
+          $('#dns-bilgi').textContent = (r && r.hata) || 'DNS testi başarısız';
+          toast((r && r.hata) || 'DNS testi başarısız');
         }
       });
     });

@@ -67,7 +67,7 @@ if [ "$JAVAC_KOD" -ne 0 ]; then
   echo "!! javac başarısız (kod $JAVAC_KOD) — yap/javac.log"
   exit 1
 fi
-for c in MainActivity Kopru UsServisi Xray Ag Depo Bildirim AcAlimi Ayarlar Pano Guncelleme ApkProvider YerelSunucu Json Sonuc Istemciler Baglantilar VpnServisi Qr VideoGorunum Yuv Upnp; do
+for c in MainActivity Kopru UsServisi Xray Ag Depo Bildirim AcAlimi Ayarlar Pano Guncelleme ApkProvider YerelSunucu Json Sonuc Istemciler Baglantilar VpnServisi Qr VideoGorunum Yuv Upnp DnsTani; do
   if [ ! -f "yap/classes/dev/obrix/us/$c.class" ]; then
     echo "!! eksik sınıf: $c"
     exit 1

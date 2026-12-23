@@ -152,6 +152,12 @@ public final class Kopru {
                 m.put("ip", ip);
                 return m;
             }
+            case "dnsTest": {
+                String rapor = UsServisi.dnsTestYap(ctx);
+                Map<String, Object> m = Sonuc.basarili(rapor);
+                m.put("rapor", rapor);
+                return m;
+            }
             case "gunluk": {
                 Map<String, Object> m = Sonuc.basarili("");
                 m.put("satirlar", new ArrayList<Object>(Xray.gunluk()));
@@ -224,6 +230,7 @@ public final class Kopru {
         m.put("link", Depo.link(p, p.sunucuAdresi()));
         m.put("kod", Depo.kod(p, Ag.yerelIp()));
         m.put("gunluk", new ArrayList<Object>(Xray.gunluk()));
+        m.put("dnsRapor", UsServisi.dnsRapor);
         m.put("profiller", profillerListesi());
         m.put("aktifId", p.id);
         m.put("kilavuzGoruldu", Ayarlar.al(ctx).kilavuzGoruldu());
